@@ -1,0 +1,16 @@
+# Render Blueprint: New -> Blueprint -> pick this repository.
+# (If you created the web service by hand, use the same build and start commands shown here.)
+services:
+  - type: web
+    name: local-market-price-reporter
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: python manage.py migrate --no-input && python manage.py seed_data && gunicorn config.wsgi:application
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"

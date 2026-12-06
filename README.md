@@ -45,6 +45,18 @@ Then open **http://127.0.0.1:8000/**.
 
 > The zip already contains a ready `db.sqlite3` with demo data: every product has a photo and every price report has an evidence photo (the product with a price tag showing the reported price). The product photos the seed command uses are in `dashboard/seed_photos/`. `migrate` and `seed_data` are safe to run again (seed data is skipped if it already exists). To start the demo data fresh, run `python manage.py seed_data --reset`. Sample prices are dated relative to the day you run the command.
 
+### Deploying on Render
+
+The project includes `build.sh`, `render.yaml` and `.python-version` (Python 3.12) for Render.
+Web service settings: **Build command** `bash build.sh`, **Start command**
+`python manage.py migrate --no-input && python manage.py seed_data && gunicorn config.wsgi:application`,
+environment variables `DJANGO_SECRET_KEY` (any long random text) and `PYTHON_VERSION` = `3.12.8`.
+The build creates the database with the demo data and photos. Render's address is added to the
+allowed hosts automatically and `DEBUG` is off on Render. On the free plan the file system is not
+kept, so new reports and uploads are lost whenever the service restarts or sleeps and the site goes
+back to the demo data. To keep data, attach a persistent disk (paid plan) and set `DATA_DIR` to its
+mount path; the database and photos are then stored there.
+
 **Updating from the earlier version of this project?** Copy the new files over, then run `python manage.py migrate`. It turns the old category and area text into the new Categories and Areas tables without losing data. To also get the product photos and photo for every report, run `python manage.py seed_data --reset` (this replaces the demo data).
 
 Optional: create your own extra admin with `python manage.py createsuperuser` (asks for email, full name and password). Superusers get the Admin role.

@@ -1,0 +1,46 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Staff dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Staff dashboard</h1><p>Review new price reports and collect prices from markets.</p></div>
+  <div class="page-actions">
+    <a class="btn btn-light" href="{% url 'staff:collect' %}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>Collect market data</a>
+    <a class="btn btn-primary" href="{% url 'staff:pending' %}"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Review reports</a>
+  </div>
+</div>
+<div class="stat-grid mb-4">
+  <a class="stat" href="{% url 'staff:pending' %}"><span class="stat-label"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>Pending reports</span><span class="stat-value">{{ stats.pending }}</span><span class="stat-note">Waiting for review</span></a>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Approved reports</span><span class="stat-value">{{ stats.approved }}</span><span class="stat-note">All time, all staff</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-ban" aria-hidden="true"></i>Rejected reports</span><span class="stat-value">{{ stats.rejected }}</span><span class="stat-note">Blocked after review</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-user-check" aria-hidden="true"></i>Your work</span><span class="stat-value">{{ stats.my_reviews }}</span><span class="stat-note">reviews · {{ stats.collected_today }} collected today</span></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-8">
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Recent submissions</h2><a class="small" href="{% url 'staff:pending' %}">Pending queue</a></div>
+      {% if recent %}
+      <div class="table-wrap"><table class="table table-hover">
+        <thead><tr><th>Product</th><th>Market</th><th class="num">Price</th><th>Votes</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+        <tr><td><span class="cell-title">{{ r.product.name }}</span><div class="cell-sub">by {{ r.submitted_by.full_name }} · {{ r.submitted_at|timesince }} ago</div></td>
+          <td>{{ r.market.name }}</td><td class="num fw-semibold">{{ r.price|taka }}</td>
+          <td class="small text-nowrap">{{ r.accurate_votes }} / {{ r.inaccurate_votes }}</td><td>{% report_status r.status %}</td>
+          <td class="text-end">{% if r.status == 'PENDING' %}<a class="btn btn-sm btn-primary" href="{% url 'staff:review' r.pk %}">Review</a>{% else %}<a class="btn btn-sm btn-light" href="{{ r.get_absolute_url }}">Open</a>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}{% include "partials/empty.html" with icon="fa-inbox" title="No submissions yet" %}{% endif %}
+    </section>
+  </div>
+  <div class="col-xl-4">
+    <section class="panel">
+      <div class="panel-head"><div><h2 class="h-section">Waiting longest</h2><p>Oldest pending reports first.</p></div></div>
+      {% if oldest_pending %}
+      <ul class="list-plain">{% for r in oldest_pending %}<li class="list-row"><span class="icon-tile"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span><div class="grow"><a class="cell-title" href="{% url 'staff:review' r.pk %}">{{ r.product.name }} · {{ r.price|taka }}</a><div class="cell-sub">{{ r.market.name }} · {{ r.submitted_at|timesince }} ago</div></div></li>{% endfor %}</ul>
+      {% else %}{% include "partials/empty.html" with icon="fa-circle-check" title="All caught up" text="There are no pending reports." %}{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

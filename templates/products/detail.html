@@ -1,0 +1,113 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'products:list' %}">Products</a><span aria-hidden="true">/</span><span>{{ product.name }}</span></div>
+<div class="page-head">
+  <div class="d-flex gap-3 align-items-center">
+    {% if product.image %}<img class="product-photo" style="width:64px;height:64px" src="{{ product.image.url }}" alt="Photo of {{ product.name }}">
+    {% else %}<span class="product-icon"><i class="fa-solid {{ product.category|category_icon }}" aria-hidden="true"></i></span>{% endif %}
+    <div><h1 class="h-page">{{ product.name }}</h1><p class="mt-0">{{ product.brand|default:"Local / Loose" }} · {{ product.unit }} · {{ product.category }}</p></div>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-light" href="{% url 'products:history' product.pk %}"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Price history</a>
+    <a class="btn btn-light" href="{% url 'products:compare' product.pk %}"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>Compare markets</a>
+    <a class="btn btn-primary" href="{% url 'price_reports:submit' %}?product={{ product.pk }}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Report a price</a>
+  </div>
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>Average (30 days)</span><span class="stat-value">{{ summary.avg|taka }}</span><span class="stat-note">{{ product.unit }}</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i>Lowest</span><span class="stat-value">{{ summary.low|taka }}</span><span class="stat-note">approved reports only</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i>Highest</span><span class="stat-value">{{ summary.high|taka }}</span><span class="stat-note">approved reports only</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-store" aria-hidden="true"></i>Cheapest market</span>
+    {% if cheapest %}<span class="stat-value" style="font-size:1.125rem;line-height:1.75rem">{{ cheapest.market__name }}</span><span class="stat-note">{{ cheapest.avg|taka }} average · {{ cheapest.market__area__name }}</span>
+    {% else %}<span class="stat-value">—</span><span class="stat-note">No approved prices yet</span>{% endif %}
+  </div>
+</div>
+
+<div class="stack">
+  <div>
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2 class="h-section">Community price reports</h2><p>Vote on whether a price is accurate, add a comment, or report a problem.</p></div>
+        <form method="get" class="d-flex gap-2 align-items-center">
+          <label class="visually-hidden" for="marketFilter">Filter by market</label>
+          <select class="form-select form-select-sm" id="marketFilter" name="market" onchange="this.form.submit()" style="min-width:200px">
+            <option value="">All markets</option>
+            {% for m in markets %}<option value="{{ m.pk }}" {% if market_id == m.pk|stringformat:'s' %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+          </select>
+          <noscript><button class="btn btn-sm btn-light" type="submit">Filter</button></noscript>
+        </form>
+      </div>
+      {% if page_obj.object_list %}
+      <div class="table-wrap"><table class="table table-hover">
+        <thead><tr><th>Market</th><th class="num">Price</th><th>Date</th><th>Status</th><th>Community check</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        {% for r in page_obj %}
+          <tr>
+            <td style="min-width:220px"><a class="cell-title" href="{{ r.get_absolute_url }}">{{ r.market.name }}</a><div class="cell-sub">{{ r.market.area }} · by {{ r.submitted_by.full_name }}</div></td>
+            <td class="num fw-semibold">{{ r.price|taka }}</td>
+            <td class="text-nowrap">{{ r.report_date|date:"d M Y" }}</td>
+            <td>{% report_status r.status %}</td>
+            <td style="min-width:140px">
+              {% with total=r.accurate_votes|add:r.inaccurate_votes %}
+              <div class="vote-bar {% if not total %}empty-bar{% endif %}" role="img" aria-label="{{ r.accurate_votes }} accurate, {{ r.inaccurate_votes }} inaccurate"><span style="width: {% if total %}{{ r.accurate_votes|pct:total }}{% else %}0{% endif %}%"></span></div>
+              <div class="cell-sub mt-1"><i class="fa-solid fa-thumbs-up" aria-hidden="true"></i> {{ r.accurate_votes }} · <i class="fa-solid fa-thumbs-down" aria-hidden="true"></i> {{ r.inaccurate_votes }} · <i class="fa-regular fa-comment" aria-hidden="true"></i> {{ r.n_comments }}</div>
+              {% endwith %}
+            </td>
+            <td class="text-end text-nowrap">
+              <div class="d-inline-flex gap-1 align-items-center">
+              {% if r.submitted_by_id == user.pk %}
+                <span class="small-meta me-2">Your report</span>
+              {% elif r.pk in my_votes %}
+                <span class="badge-soft {% if my_votes|get_item:r.pk == 'ACCURATE' %}badge-soft-success{% else %}badge-soft-danger{% endif %} me-1">You voted {{ my_votes|get_item:r.pk|lower }}</span>
+              {% elif r.status != 'ACTIVE' %}
+                <span class="small-meta me-2" title="Voting opens after staff approve this report">Votes open after approval</span>
+              {% else %}
+                <form method="post" action="{% url 'price_reports:vote' r.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button class="btn btn-sm btn-light" name="decision" value="ACCURATE" title="Vote accurate" aria-label="Vote accurate"><i class="fa-solid fa-thumbs-up" aria-hidden="true"></i></button>
+                  <button class="btn btn-sm btn-light" name="decision" value="INACCURATE" title="Vote inaccurate" aria-label="Vote inaccurate"><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
+                </form>
+              {% endif %}
+                <a class="btn btn-sm btn-light" href="{{ r.get_absolute_url }}#comments" title="Comments" aria-label="Open comments"><i class="fa-regular fa-comment" aria-hidden="true"></i></a>
+                {% if r.submitted_by_id != user.pk %}<a class="btn btn-sm btn-light" href="{% url 'complaints:new' r.pk %}" title="Report a problem with this price" aria-label="Report a problem with this price"><i class="fa-regular fa-flag" aria-hidden="true"></i></a>{% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div class="panel-foot">{% include "partials/pagination.html" %}{% if not page_obj.has_other_pages %}<span class="small-meta">{{ page_obj.paginator.count }} report{{ page_obj.paginator.count|pluralize }}</span>{% endif %}</div>
+      {% else %}
+        {% url 'price_reports:submit' as submit_url %}
+        {% include "partials/empty.html" with icon="fa-receipt" title="No price reports yet" text="Be the first to report what this product costs in your local market." cta_url=submit_url cta_label="Report a price" %}
+      {% endif %}
+    </section>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-6"><section class="panel h-100">
+      <div class="panel-head"><h2 class="h-section">Cheapest markets</h2><a class="small" href="{% url 'products:compare' product.pk %}">Compare all</a></div>
+      {% if market_rows %}
+      <ul class="list-plain">
+        {% for m in market_rows %}
+        <li class="list-row"><span class="icon-tile tabular">{{ forloop.counter }}</span>
+          <div class="grow"><a class="cell-title" href="{% url 'markets:detail' m.market_id %}">{{ m.market__name }}</a><div class="cell-sub">{{ m.market__area__name }} · {{ m.n }} report{{ m.n|pluralize }}</div></div>
+          <span class="fw-semibold tabular">{{ m.avg|taka }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="panel-body small-meta mb-0">No approved prices in the last 30 days.</p>{% endif %}
+    </section></div>
+    <div class="col-lg-6"><section class="panel h-100">
+      <div class="panel-head"><h2 class="h-section">Where it was reported</h2></div>
+      <div class="panel-body">
+        {% if map_points %}
+          {% include "partials/map.html" with points=map_points map_id="productMap" small=1 label="Markets that reported this product" %}
+          <div class="d-flex flex-wrap gap-2 mt-3">{% for m in map_markets %}<button type="button" class="btn btn-sm btn-light" data-map-focus="productMap" data-id="{{ m.pk }}" data-lat="{{ m.latitude }}" data-lng="{{ m.longitude }}"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ m.name }}</button>{% endfor %}</div>
+        {% else %}<p class="small-meta mb-0">Locations appear here once prices are approved.</p>{% endif %}
+        {% if product.description %}<p class="small-meta mt-3 mb-0"><strong>About:</strong> {{ product.description }}</p>{% endif %}
+      </div>
+    </section></div>
+  </div>
+</div>
+{% endblock %}

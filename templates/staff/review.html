@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Review report #{{ report.pk }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'staff:pending' %}">Pending reports</a><span aria-hidden="true">/</span><span>Report #{{ report.pk }}</span></div>
+<div class="page-head">
+  <div><h1 class="h-page">Review: {{ report.product.name }} at {{ report.market.name }}</h1><p>Compare the price with the photo, the votes and recent approved prices.</p></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-7 stack">
+    {% include "partials/report_card.html" %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Votes and comments</h2><span class="small-meta">{{ votes|length }} vote{{ votes|length|pluralize }} · {{ comments|length }} comment{{ comments|length|pluralize }}</span></div>
+      {% if votes or comments %}
+      <ul class="list-plain">
+        {% for v in votes %}<li class="list-row"><i class="fa-solid {% if v.decision == 'ACCURATE' %}fa-thumbs-up ok{% else %}fa-thumbs-down bad{% endif %} mt-1" aria-hidden="true"></i><div class="grow small"><strong>{{ v.user.full_name }}</strong> voted {{ v.get_decision_display|lower }}{% if v.comment %}<div class="cell-sub">“{{ v.comment }}”</div>{% endif %}</div></li>{% endfor %}
+        {% for c in comments %}<li class="list-row"><i class="fa-regular fa-comment text-muted mt-1" aria-hidden="true"></i><div class="grow small"><strong>{{ c.user.full_name }}</strong><div class="cell-sub">{{ c.content }}</div></div></li>{% endfor %}
+      </ul>
+      {% else %}<p class="panel-body small-meta mb-0">No votes or comments yet.</p>{% endif %}
+    </section>
+    {% if complaints %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Complaints</h2></div>
+      <ul class="list-plain">{% for c in complaints %}<li class="list-row"><div class="grow small"><strong>{{ c.reason }}</strong> · {{ c.user.full_name }}<div class="cell-sub">{{ c.details }}</div></div>{% complaint_status c.status %}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+  <div class="col-lg-5 stack">
+    {% include "partials/validity.html" %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Decision</h2>{% report_status report.status %}</div>
+      <div class="panel-body">
+        {% if report.status == 'PENDING' %}
+        <form method="post" class="mb-4">{% csrf_token %}
+          <input type="hidden" name="action" value="approve">
+          <p class="small mb-3"><strong>Approve</strong> if the price matches the evidence and votes. It will count in price statistics.</p>
+          <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Approve report</button>
+        </form>
+        <hr style="border-color:var(--hairline);opacity:1">
+        <form method="post" class="form-grid mt-4" novalidate>{% csrf_token %}
+          <input type="hidden" name="action" value="reject">
+          <p class="small mb-0"><strong>Reject</strong> if the price doesn't match. The reporter sees your reason.</p>
+          {% include "partials/field.html" with field=reject_form.reason %}
+          <button class="btn btn-outline-danger w-100" type="submit"><i class="fa-solid fa-ban" aria-hidden="true"></i>Reject report</button>
+        </form>
+        {% else %}
+        <p class="small mb-0">This report was already reviewed{% if report.reviewed_by %} by {{ report.reviewed_by.full_name }} on {{ report.reviewed_at|date:"d M Y, H:i" }}{% endif %}.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

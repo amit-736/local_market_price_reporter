@@ -1,0 +1,51 @@
+{% extends "layouts/public.html" %}
+{% load ui %}
+{% block title %}Today's local market prices{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Dhaka Division · prices in BDT</span>
+    <h1>Check what rice, onion and eggs really cost in your bazar.</h1>
+    <p class="lead">Neighbours report the prices they see in local markets. Staff check each report, the community votes on accuracy, and you get a clear picture of fair prices before you shop.</p>
+    <form class="hero-search" action="{% url 'products:list' %}" method="get" role="search">
+      <label class="visually-hidden" for="heroSearch">Search a product</label>
+      <input class="form-control" id="heroSearch" type="search" name="q" placeholder="Search a product, e.g. potato">
+      <button class="btn btn-primary btn-lg" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Search</button>
+    </form>
+    <p class="small-meta mt-3 mb-0">{% if user.is_authenticated %}You're logged in as {{ user.full_name }}.{% else %}You need a free account to browse and report prices.{% endif %}</p>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><div><h2 class="h-section">Most reported this month</h2><p>Average approved price, last 30 days</p></div></div>
+    {% if popular %}
+    <ul class="list-plain">
+      {% for p in popular %}
+      <li class="list-row">
+        <span class="icon-tile"><i class="fa-solid {{ p.category|category_icon }}" aria-hidden="true"></i></span>
+        <div class="grow"><div class="cell-title">{{ p.name }}</div><div class="cell-sub">{{ p.unit }} · {{ p.n }} report{{ p.n|pluralize }}</div></div>
+        <span class="fw-semibold tabular">{{ p.avg_price|taka }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      {% include "partials/empty.html" with icon="fa-chart-line" title="No approved prices yet" text="Prices appear here after staff approve the first reports." %}
+    {% endif %}
+  </div>
+</section>
+
+<div class="stat-grid">
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>Products tracked</span><span class="stat-value">{{ stats.products }}</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-store" aria-hidden="true"></i>Markets</span><span class="stat-value">{{ stats.markets }}</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Approved price reports</span><span class="stat-value">{{ stats.reports }}</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-users" aria-hidden="true"></i>Contributors</span><span class="stat-value">{{ stats.contributors }}</span></div>
+</div>
+
+<section class="section">
+  <div class="section-head"><div><h2 class="h-page" style="font-size:1.25rem">How it works</h2></div></div>
+  <div class="feature-grid">
+    <div class="panel feature"><span class="product-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span><h3>Report a price</h3><p>Pick the product and market, enter the price, and add a photo of the price tag or receipt.</p></div>
+    <div class="panel feature"><span class="product-icon"><i class="fa-solid fa-check-to-slot" aria-hidden="true"></i></span><h3>The community checks it</h3><p>Other shoppers vote Accurate or Inaccurate and comment. Wrong prices can be reported to the admins.</p></div>
+    <div class="panel feature"><span class="product-icon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span><h3>Staff review</h3><p>Staff compare the price with the photo, the votes and other reports before it counts.</p></div>
+    <div class="panel feature"><span class="product-icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span><h3>Compare and decide</h3><p>See price history, lowest and highest prices, and which market is cheapest right now.</p></div>
+  </div>
+</section>
+{% endblock %}

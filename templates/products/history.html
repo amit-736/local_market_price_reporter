@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% load ui static %}
+{% block title %}{{ product.name }} price history{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'products:stats_search' %}">Price statistics</a><span aria-hidden="true">/</span><a href="{{ product.get_absolute_url }}">{{ product.name }}</a><span aria-hidden="true">/</span><span>History</span></div>
+<div class="page-head">
+  <div><h1 class="h-page">{{ product.name }} · price history</h1><p>{{ product.brand|default:"Local / Loose" }}, {{ product.unit }}. Only approved reports are counted.</p></div>
+  <div class="page-actions">
+    <div class="seg" role="tablist"><a class="active" href="{% url 'products:history' product.pk %}" aria-current="page">History</a><a href="{% url 'products:compare' product.pk %}">Compare markets</a></div>
+  </div>
+</div>
+
+<form method="get" class="panel mb-4" novalidate><div class="panel-body filter-bar">
+  <div><label for="{{ form.market.id_for_label }}">Market</label>{{ form.market }}</div>
+  <div><label for="{{ form.date_from.id_for_label }}">From</label>{{ form.date_from }}</div>
+  <div><label for="{{ form.date_to.id_for_label }}">To</label>{{ form.date_to }}{% for e in form.date_to.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+  <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i>Apply filters</button></div>
+  <div><a class="btn btn-light" href="{% url 'products:history' product.pk %}">Reset</a></div>
+</div></form>
+
+{% if summary.count %}
+<div class="stat-grid mb-4">
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i>Minimum</span><span class="stat-value">{{ summary.low|taka }}</span><span class="stat-note">{{ product.unit }}</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i>Maximum</span><span class="stat-value">{{ summary.high|taka }}</span><span class="stat-note">{{ product.unit }}</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>Average</span><span class="stat-value">{{ summary.avg|taka }}</span><span class="stat-note">across {{ summary.count }} approved report{{ summary.count|pluralize }}</span></div>
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-clock" aria-hidden="true"></i>Latest reported</span><span class="stat-value">{{ summary.latest.price|taka }}</span><span class="stat-note">{{ summary.latest.market.name }}, {{ summary.latest.report_date|date:"d M Y" }}</span></div>
+</div>
+
+<section class="panel mb-4">
+  <div class="panel-head"><div><h2 class="h-section">Price over time</h2><p>Daily average with the lowest and highest price reported that day.{% if market %} Market: {{ market.name }}.{% endif %}</p></div></div>
+  <div class="panel-body"><div class="chart-box"><canvas id="historyChart" role="img" aria-label="Line chart of {{ product.name }} prices from {{ date_from|date:'d M Y' }} to {{ date_to|date:'d M Y' }}"></canvas></div></div>
+</section>
+{{ timeline|json_script:"timeline-data" }}
+
+<section class="panel">
+  <div class="panel-head"><h2 class="h-section">Approved reports</h2><span class="small-meta">{{ page_obj.paginator.count }} total</span></div>
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>Date</th><th>Market</th><th>Area</th><th>Source</th><th class="num">Price</th></tr></thead>
+    <tbody>
+    {% for r in page_obj %}
+      <tr><td class="text-nowrap">{{ r.report_date|date:"d M Y" }}</td><td><a class="cell-title" href="{{ r.get_absolute_url }}">{{ r.market.name }}</a></td><td>{{ r.market.area }}</td><td><span class="tag">{{ r.get_source_display }}</span></td><td class="num fw-semibold">{{ r.price|taka }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+</section>
+{% else %}
+<div class="panel">
+  {% url 'price_reports:submit' as submit_url %}
+  {% include "partials/empty.html" with icon="fa-chart-line" title="No price reports found" text="There are no approved prices for this product with these filters. Widen the date range, choose all markets, or report a price yourself." cta_url=submit_url cta_label="Report a price" %}
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+{% if summary.count %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+<script>LmprCharts.priceLine("historyChart", JSON.parse(document.getElementById("timeline-data").textContent));</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "layouts/app.html" %}
+{% block title %}System activity{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'manage:dashboard' %}">Admin dashboard</a><span aria-hidden="true">/</span><span>Activity</span></div>
+<div class="page-head"><div><h1 class="h-page">System activity</h1><p>Everything users, staff and admins have done, newest first.</p></div></div>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead>
+    <tbody>{% for a in page_obj %}<tr><td class="text-nowrap">{{ a.created_at|date:"d M Y, H:i" }}</td><td>{{ a.actor.full_name|default:"System" }}</td><td>{{ a.description }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}{% include "partials/empty.html" with icon="fa-clock-rotate-left" title="No activity yet" %}{% endif %}
+</section>
+{% endblock %}

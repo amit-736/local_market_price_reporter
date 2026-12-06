@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Manage users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Users</h1><p>Change roles and account status, or create staff and admin accounts.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="{% url 'manage:user_add' %}"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>Create account</a></div>
+</div>
+<form method="get" class="panel mb-4" role="search"><div class="panel-body filter-bar">
+  <div class="flex-grow-1"><label for="uq">Search</label><input class="form-control" id="uq" type="search" name="q" value="{{ q }}" placeholder="Name, email or phone"></div>
+  <div><label for="ur">Role</label><select class="form-select" id="ur" name="role"><option value="">All roles</option>{% for v, l in roles %}<option value="{{ v }}" {% if role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="us">Status</label><select class="form-select" id="us" name="status"><option value="">All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i>Apply</button></div>
+</div></form>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th class="num">Reports</th><th>Joined</th><th></th></tr></thead>
+    <tbody>{% for u in page_obj %}
+      <tr><td><div class="d-flex align-items-center gap-2"><span class="avatar" aria-hidden="true">{{ u.initials }}</span><span class="cell-title">{{ u.full_name }}</span></div></td><td>{{ u.email }}</td><td>{{ u.phone|default:"—" }}</td>
+      <td><span class="tag">{{ u.get_role_display }}</span></td><td>{% account_status u.account_status %}</td><td class="num">{{ u.n_reports }}</td><td class="text-nowrap">{{ u.created_at|date:"d M Y" }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-light" href="{% url 'manage:user_edit' u.pk %}">Manage</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}{% include "partials/empty.html" with icon="fa-users" title="No users match these filters" %}{% endif %}
+</section>
+{% endblock %}

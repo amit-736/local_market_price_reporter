@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Complaint #{{ complaint.pk }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'manage:complaints' %}">Complaints</a><span aria-hidden="true">/</span><span>#{{ complaint.pk }}</span></div>
+<div class="page-head"><div><h1 class="h-page">Complaint #{{ complaint.pk }}: {{ complaint.reason }}</h1><p>From {{ complaint.user.full_name }} on {{ complaint.created_at|date:"d M Y, H:i" }}</p></div><div>{% complaint_status complaint.status %}</div></div>
+<div class="row g-4">
+  <div class="col-lg-7 stack">
+    <section class="panel"><div class="panel-head"><h2 class="h-section">What the user said</h2></div><div class="panel-body prose">{{ complaint.details|linebreaksbr }}</div></section>
+    {% include "partials/report_card.html" %}
+    {% if other_complaints %}<section class="panel"><div class="panel-head"><h2 class="h-section">Other complaints about this report</h2></div>
+      <ul class="list-plain">{% for c in other_complaints %}<li class="list-row"><div class="grow small"><strong>{{ c.reason }}</strong> · {{ c.user.full_name }}<div class="cell-sub">{{ c.details|truncatechars:120 }}</div></div>{% complaint_status c.status %}</li>{% endfor %}</ul></section>{% endif %}
+  </div>
+  <div class="col-lg-5 stack">
+    {% include "partials/validity.html" %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Decision</h2></div>
+      <div class="panel-body">
+        {% if complaint.is_open %}
+        <form method="post" class="form-grid" novalidate>{% csrf_token %}
+          {% include "partials/form_errors.html" %}
+          <fieldset><legend class="form-label field-required">Is the complaint valid?</legend>
+            {% for radio in form.decision %}<div class="form-check mb-2">{{ radio.tag }}<label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}
+            {% for e in form.decision.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </fieldset>
+          {% include "partials/field.html" with field=form.resolution %}
+          <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-gavel" aria-hidden="true"></i>Save decision</button></div>
+        </form>
+        {% else %}
+        <dl class="kv"><dt>Outcome</dt><dd>{% complaint_status complaint.status %}</dd><dt>Handled by</dt><dd>{{ complaint.handled_by.full_name|default:"—" }}</dd><dt>When</dt><dd>{{ complaint.handled_at|date:"d M Y, H:i" }}</dd><dt>Message</dt><dd>{{ complaint.resolution|default:"—" }}</dd></dl>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

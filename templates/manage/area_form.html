@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% block title %}Edit {{ area.name }}{% endblock %}
+{% block content %}
+{# Page pattern: Form #}
+<div class="breadcrumbs"><a href="{% url 'manage:areas' %}">Areas</a><span aria-hidden="true">/</span><span>{{ area.name }}</span></div>
+<div class="page-head"><div><h1 class="h-page">Edit area “{{ area.name }}”</h1><p>Changing the city also updates the city of every market in this area. Inactive areas can't be chosen for new markets.</p></div></div>
+<div class="row g-4">
+  <div class="col-lg-6"><section class="panel">
+    <form method="post" class="panel-body form-grid" novalidate>{% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.city %}
+      {% include "partials/field.html" with field=form.is_active %}
+      <div class="d-flex gap-2"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save changes</button><a class="btn btn-light" href="{% url 'manage:areas' %}">Cancel</a></div>
+    </form>
+  </section></div>
+  <div class="col-lg-6"><section class="panel">
+    <div class="panel-head"><div><h2 class="h-section">Markets in this area</h2></div></div>
+    {% if markets %}
+    <ul class="list-plain">{% for m in markets %}<li class="list-row"><div class="grow"><a class="cell-title" href="{% url 'manage:market_edit' m.pk %}">{{ m.name }}</a><div class="cell-sub">{{ m.address }}{% if not m.is_active %} · inactive{% endif %}</div></div></li>{% endfor %}</ul>
+    {% else %}
+    {% url 'manage:market_add' as add_url %}
+    <div class="empty"><h3>No markets in {{ area.name }} yet</h3><p>Add a market so people can report prices from this area.</p><a class="btn btn-primary btn-sm" href="{{ add_url }}?area={{ area.pk }}">Add market</a></div>
+    {% endif %}
+  </section></div>
+</div>
+{% endblock %}

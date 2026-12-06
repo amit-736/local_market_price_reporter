@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark" aria-hidden="true">৳</span>
+      <span>Market Price<small>Reporter · Dhaka</small></span>
+    </a>
+
+    <nav>
+      <p class="nav-group-label">Browse</p>
+      <ul class="side-nav">
+        <li><a class="{% active 'dashboard:user' %}" href="{% url 'dashboard:user' %}"><i class="fa-solid fa-house" aria-hidden="true"></i>My dashboard</a></li>
+        <li><a class="{% active 'products:list' 'products:detail' %}" href="{% url 'products:list' %}"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>Products</a></li>
+        <li><a class="{% active 'products:stats_search' 'products:history' 'products:compare' %}" href="{% url 'products:stats_search' %}"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Price statistics</a></li>
+        <li><a class="{% active 'markets:*' %}" href="{% url 'markets:list' %}"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Markets &amp; map</a></li>
+      </ul>
+    </nav>
+
+    <nav>
+      <p class="nav-group-label">My activity</p>
+      <ul class="side-nav">
+        <li><a class="{% active 'price_reports:submit' %}" href="{% url 'price_reports:submit' %}"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i>Report a price</a></li>
+        <li><a class="{% active 'price_reports:mine' 'price_reports:detail' %}" href="{% url 'price_reports:mine' %}"><i class="fa-solid fa-receipt" aria-hidden="true"></i>My reports</a></li>
+        <li><a class="{% active 'complaints:*' %}" href="{% url 'complaints:mine' %}"><i class="fa-solid fa-flag" aria-hidden="true"></i>My complaints</a></li>
+        <li><a class="{% active 'notifications:*' %}" href="{% url 'notifications:list' %}"><i class="fa-solid fa-bell" aria-hidden="true"></i>Notifications{% if unread_notifications %}<span class="count">{{ unread_notifications }}</span>{% endif %}</a></li>
+        <li><a class="{% active 'accounts:profile' %}" href="{% url 'accounts:profile' %}"><i class="fa-solid fa-user" aria-hidden="true"></i>Profile</a></li>
+      </ul>
+    </nav>
+
+    {% if user.is_staff_role %}
+    <nav>
+      <p class="nav-group-label">Staff</p>
+      <ul class="side-nav">
+        <li><a class="{% active 'staff:dashboard' %}" href="{% url 'staff:dashboard' %}"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Staff dashboard</a></li>
+        <li><a class="{% active 'staff:pending' 'staff:review' %}" href="{% url 'staff:pending' %}"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>Pending reports{% if nav_pending_reports %}<span class="count">{{ nav_pending_reports }}</span>{% endif %}</a></li>
+        <li><a class="{% active 'staff:collect' %}" href="{% url 'staff:collect' %}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>Collect market data</a></li>
+      </ul>
+    </nav>
+    {% endif %}
+
+    {% if user.is_admin_role %}
+    <nav>
+      <p class="nav-group-label">Administration</p>
+      <ul class="side-nav">
+        <li><a class="{% active 'manage:dashboard' %}" href="{% url 'manage:dashboard' %}"><i class="fa-solid fa-gauge" aria-hidden="true"></i>Admin dashboard</a></li>
+        <li><a class="{% active 'manage:complaints' 'manage:complaint_detail' %}" href="{% url 'manage:complaints' %}"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Complaints{% if nav_open_complaints %}<span class="count">{{ nav_open_complaints }}</span>{% endif %}</a></li>
+        <li><a class="{% active 'manage:flagged' 'manage:flagged_detail' %}" href="{% url 'manage:flagged' %}"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>Flagged reports</a></li>
+        <li><a class="{% active 'manage:reports' %}" href="{% url 'manage:reports' %}"><i class="fa-solid fa-table-list" aria-hidden="true"></i>All price reports</a></li>
+        <li><a class="{% active 'manage:products' 'manage:product_add' 'manage:product_edit' %}" href="{% url 'manage:products' %}"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Products</a></li>
+        <li><a class="{% active 'manage:categories' 'manage:category_edit' %}" href="{% url 'manage:categories' %}"><i class="fa-solid fa-tags" aria-hidden="true"></i>Categories</a></li>
+        <li><a class="{% active 'manage:markets' 'manage:market_add' 'manage:market_edit' %}" href="{% url 'manage:markets' %}"><i class="fa-solid fa-store" aria-hidden="true"></i>Markets</a></li>
+        <li><a class="{% active 'manage:areas' 'manage:area_edit' %}" href="{% url 'manage:areas' %}"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>Areas</a></li>
+        <li><a class="{% active 'manage:staff' %}" href="{% url 'manage:staff' %}"><i class="fa-solid fa-id-badge" aria-hidden="true"></i>Staff</a></li>
+        <li><a class="{% active 'manage:users' 'manage:user_edit' 'manage:user_add' %}" href="{% url 'manage:users' %}"><i class="fa-solid fa-users" aria-hidden="true"></i>Users</a></li>
+        <li><a class="{% active 'manage:generate' 'manage:summary' %}" href="{% url 'manage:generate' %}"><i class="fa-solid fa-file-export" aria-hidden="true"></i>Generate report</a></li>
+      </ul>
+    </nav>
+    {% endif %}
+
+    <div class="sidebar-foot">Prices are community-reported and indicative, not official government prices.</div>
+  </aside>
+  <div class="sidebar-scrim" id="sidebarScrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn sidebar-toggle" type="button" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+      <form class="topbar-search" action="{% url 'products:list' %}" method="get" role="search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <label class="visually-hidden" for="globalSearch">Search products</label>
+        <input class="form-control" id="globalSearch" type="search" name="q" placeholder="Search rice, onion, egg…" value="{{ request.GET.q|default:'' }}">
+      </form>
+      <div class="topbar-actions">
+        <a class="btn btn-primary btn-sm d-none d-md-inline-flex" href="{% url 'price_reports:submit' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Report a price</a>
+        <div class="dropdown">
+          <button class="icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications ({{ unread_notifications|default:0 }} unread)" title="Notifications">
+            <i class="fa-regular fa-bell" aria-hidden="true"></i>
+            {% if unread_notifications %}<span class="dot">{{ unread_notifications }}</span>{% endif %}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end" style="width: 340px;">
+            <div class="d-flex justify-content-between align-items-center px-3 py-2"><strong class="small">Notifications</strong><a class="small" href="{% url 'notifications:list' %}">View all</a></div>
+            {% for n in latest_notifications %}
+              <a class="dropdown-item align-items-start" href="{% url 'notifications:open' n.pk %}">
+                <i class="fa-solid {{ n.icon }} mt-1 {% if not n.is_read %}text-success{% else %}text-muted{% endif %}" aria-hidden="true"></i>
+                <span class="text-wrap small {% if not n.is_read %}fw-medium{% endif %}">{{ n.message }}<br><span class="small-meta">{{ n.created_at|timesince }} ago</span></span>
+              </a>
+            {% empty %}
+              <p class="small-meta px-3 py-2 mb-0">You have no notifications yet.</p>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="user-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="avatar" aria-hidden="true">{{ user.initials }}</span>
+            <span class="meta"><span class="small fw-medium">{{ user.full_name }}</span><small>{{ user.get_role_display }}</small></span>
+            <i class="fa-solid fa-chevron-down small text-muted" aria-hidden="true"></i>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end">
+            <a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="fa-solid fa-user" aria-hidden="true"></i>Profile</a>
+            <a class="dropdown-item" href="{% url 'dashboard:home' %}"><i class="fa-solid fa-gauge" aria-hidden="true"></i>My dashboard</a>
+            <div class="dropdown-divider"></div>
+            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+              <button class="dropdown-item" type="submit"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Log out</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="main" tabindex="-1">
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{# Admin only: permanently delete a price report. Usage: {% include "partials/delete_report.html" with report=report %} #}
+{% load ui %}
+<section class="panel danger-zone" aria-labelledby="deleteReportTitle">
+  <div class="panel-head"><div><h2 class="h-section" id="deleteReportTitle">Delete this report</h2><p>Admins only. Removes the report, its photos, votes, comments and complaints.</p></div></div>
+  <div class="panel-body">
+    <form method="post" action="{% url 'manage:report_delete' report.pk %}"
+          data-confirm="Delete price report #{{ report.pk }} ({{ report.product.name }} at {{ report.market.name }}, {{ report.price|taka }})?"
+          data-confirm-body="This permanently removes the report with its photos, votes, comments and complaints. The reporter is notified. This can't be undone."
+          data-confirm-action="Delete report">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ next_url|default:'' }}">
+      <button class="btn btn-outline-danger w-100" type="submit"><i class="fa-solid fa-trash-can" aria-hidden="true"></i>Delete report #{{ report.pk }}</button>
+    </form>
+  </div>
+</section>

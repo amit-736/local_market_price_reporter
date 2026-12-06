@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Welcome, {{ user.full_name }}</h1><p>Here's what's happening with your price reports.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="{% url 'price_reports:submit' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Report a price</a></div>
+</div>
+<div class="stat-grid mb-4">
+  <a class="stat" href="{% url 'price_reports:mine' %}"><span class="stat-label"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Reports submitted</span><span class="stat-value">{{ stats.total }}</span><span class="stat-note">All time</span></a>
+  <a class="stat" href="{% url 'price_reports:mine' %}?status=ACTIVE"><span class="stat-label"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Approved</span><span class="stat-value">{{ stats.approved }}</span><span class="stat-note">Count in statistics</span></a>
+  <a class="stat" href="{% url 'price_reports:mine' %}?status=PENDING"><span class="stat-label"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>Pending review</span><span class="stat-value">{{ stats.pending }}</span><span class="stat-note">Waiting for staff</span></a>
+  <a class="stat" href="{% url 'price_reports:mine' %}?status=BLOCKED"><span class="stat-label"><i class="fa-solid fa-ban" aria-hidden="true"></i>Rejected or removed</span><span class="stat-value">{{ stats.rejected }}</span><span class="stat-note">See the reason in each report</span></a>
+</div>
+<div class="row g-4">
+  <div class="col-xl-7 stack">
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Recent submissions</h2><a class="small" href="{% url 'price_reports:mine' %}">View all</a></div>
+      {% if recent %}
+      <div class="table-wrap"><table class="table table-hover">
+        <thead><tr><th>Product</th><th>Market</th><th class="num">Price</th><th>Status</th></tr></thead>
+        <tbody>{% for r in recent %}<tr><td><a class="cell-title" href="{{ r.get_absolute_url }}">{{ r.product.name }}</a><div class="cell-sub">{{ r.report_date|date:"d M Y" }}</div></td><td>{{ r.market.name }}</td><td class="num fw-semibold">{{ r.price|taka }}</td><td>{% report_status r.status %}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}
+        {% url 'price_reports:submit' as submit_url %}
+        {% include "partials/empty.html" with icon="fa-receipt" title="You haven't reported a price yet" text="Seen a price at the bazar today? Share it in under a minute." cta_url=submit_url cta_label="Submit your first price" %}
+      {% endif %}
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><h2 class="h-section">Help check these prices</h2><p>New reports from others waiting for community votes.</p></div></div>
+      {% if to_verify %}
+      <ul class="list-plain">{% for r in to_verify %}
+        <li class="list-row"><span class="icon-tile"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+          <div class="grow"><a class="cell-title" href="{{ r.get_absolute_url }}">{{ r.product.name }} · {{ r.price|taka }}</a><div class="cell-sub">{{ r.market.name }} · {{ r.report_date|date:"d M" }}</div></div>
+          <a class="btn btn-sm btn-light" href="{{ r.get_absolute_url }}">Check</a></li>
+      {% endfor %}</ul>
+      {% else %}<p class="panel-body small-meta mb-0">Nothing to check right now. Thanks for helping!</p>{% endif %}
+    </section>
+  </div>
+  <div class="col-xl-5 stack">
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Recent notifications</h2><a class="small" href="{% url 'notifications:list' %}">View all</a></div>
+      {% if notifications %}
+      <ul class="list-plain">{% for n in notifications %}<li class="list-row {% if not n.is_read %}unread{% endif %}"><span class="icon-tile"><i class="fa-solid {{ n.icon }}" aria-hidden="true"></i></span><div class="grow"><a class="cell-title small {% if n.is_read %}fw-normal{% endif %}" href="{% url 'notifications:open' n.pk %}">{{ n.message }}</a><div class="cell-sub">{{ n.created_at|timesince }} ago</div></div></li>{% endfor %}</ul>
+      {% else %}<p class="panel-body small-meta mb-0">No notifications yet.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Latest approved prices</h2><a class="small" href="{% url 'products:list' %}">All products</a></div>
+      {% if latest_prices %}
+      <ul class="list-plain">{% for r in latest_prices %}<li class="list-row"><div class="grow"><a class="cell-title small" href="{{ r.product.get_absolute_url }}">{{ r.product.name }}</a><div class="cell-sub">{{ r.market.name }} · {{ r.report_date|date:"d M" }}</div></div><span class="fw-semibold tabular">{{ r.price|taka }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="panel-body small-meta mb-0">No approved prices yet.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Pending reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Pending reports</h1><p>Check each report against its photo and community votes, then approve or reject it.</p></div>
+</div>
+<form method="get" class="panel mb-4"><div class="panel-body filter-bar">
+  <div><label for="fp">Product</label><select class="form-select" id="fp" name="product"><option value="">All products</option>{% for p in products %}<option value="{{ p.pk }}" {% if product == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  <div><label for="fm">Market</label><select class="form-select" id="fm" name="market"><option value="">All markets</option>{% for m in markets %}<option value="{{ m.pk }}" {% if market == m.pk|stringformat:'s' %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></div>
+  <div><label for="fo">Order</label><select class="form-select" id="fo" name="order"><option value="oldest" {% if order == 'oldest' %}selected{% endif %}>Oldest first</option><option value="newest" {% if order == 'newest' %}selected{% endif %}>Newest first</option></select></div>
+  <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i>Apply</button></div>
+</div></form>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>#</th><th>Product</th><th>Market</th><th class="num">Price</th><th>Seen</th><th>Votes</th><th>Evidence</th><th>Complaints</th><th></th></tr></thead>
+    <tbody>
+    {% for r in page_obj %}
+    <tr>
+      <td class="tabular">{{ r.pk }}</td>
+      <td><span class="cell-title">{{ r.product.name }}</span><div class="cell-sub">by {{ r.submitted_by.full_name }}</div></td>
+      <td>{{ r.market.name }}<div class="cell-sub">{{ r.market.area }}</div></td>
+      <td class="num fw-semibold">{{ r.price|taka }}</td>
+      <td class="text-nowrap">{{ r.report_date|date:"d M" }}<div class="cell-sub">sent {{ r.submitted_at|timesince }} ago</div></td>
+      <td class="text-nowrap small"><i class="fa-solid fa-thumbs-up text-muted" aria-hidden="true"></i> {{ r.accurate_votes }} · <i class="fa-solid fa-thumbs-down text-muted" aria-hidden="true"></i> {{ r.inaccurate_votes }}</td>
+      <td>{% if r.n_evidence %}<span class="badge-soft badge-soft-success"><i class="fa-solid fa-image" aria-hidden="true"></i>{{ r.n_evidence }}</span>{% else %}<span class="small-meta">None</span>{% endif %}</td>
+      <td>{% if r.n_complaints %}<span class="badge-soft badge-soft-danger"><i class="fa-solid fa-flag" aria-hidden="true"></i>{{ r.n_complaints }}</span>{% else %}<span class="small-meta">—</span>{% endif %}</td>
+      <td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'staff:review' r.pk %}">Review</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}
+    {% include "partials/empty.html" with icon="fa-circle-check" title="No pending reports" text="Every report has been reviewed. New submissions will appear here." %}
+  {% endif %}
+</section>
+{% endblock %}

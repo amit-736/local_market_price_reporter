@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}All price reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1 class="h-page">All price reports</h1><p>Every report in the system, with its status and votes. Admins can delete any report.</p></div></div>
+<form method="get" class="panel mb-4" role="search"><div class="panel-body filter-bar">
+  <div class="flex-grow-1"><label for="rq">Search</label><input class="form-control" id="rq" type="search" name="q" value="{{ q }}" placeholder="Product, market or reporter"></div>
+  <div><label for="rs">Status</label><select class="form-select" id="rs" name="status"><option value="">All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="rsrc">Source</label><select class="form-select" id="rsrc" name="source"><option value="">All sources</option>{% for v, l in sources %}<option value="{{ v }}" {% if source == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i>Apply</button></div>
+</div></form>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>#</th><th>Product</th><th>Market</th><th class="num">Price</th><th>Date</th><th>Reporter</th><th>Votes</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for r in page_obj %}
+      <tr><td class="tabular">{{ r.pk }}</td><td><span class="cell-title">{{ r.product.name }}</span><div class="cell-sub">{{ r.get_source_display }}</div></td><td>{{ r.market.name }}</td><td class="num fw-semibold">{{ r.price|taka }}</td><td class="text-nowrap">{{ r.report_date|date:"d M Y" }}</td><td>{{ r.submitted_by.full_name }}</td>
+      <td class="small text-nowrap">{{ r.accurate_votes }} / {{ r.inaccurate_votes }}</td><td>{% report_status r.status %}</td>
+      <td class="text-end text-nowrap">{% if r.status == 'PENDING' %}<a class="btn btn-sm btn-primary" href="{% url 'staff:review' r.pk %}">Review</a>{% elif r.is_visible %}<a class="btn btn-sm btn-light" href="{% url 'manage:flagged_detail' r.pk %}">Check</a>{% else %}<a class="btn btn-sm btn-light" href="{{ r.get_absolute_url }}">Open</a>{% endif %}
+        <form class="d-inline" method="post" action="{% url 'manage:report_delete' r.pk %}"
+              data-confirm="Delete price report #{{ r.pk }} ({{ r.product.name }} at {{ r.market.name }}, {{ r.price|taka }})?"
+              data-confirm-body="This permanently removes the report with its photos, votes, comments and complaints. The reporter is notified. This can't be undone."
+              data-confirm-action="Delete report">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn-sm btn-light text-danger" type="submit" aria-label="Delete price report #{{ r.pk }}" title="Delete report #{{ r.pk }}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></form></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}{% include "partials/empty.html" with icon="fa-receipt" title="No reports match these filters" %}{% endif %}
+</section>
+{% endblock %}

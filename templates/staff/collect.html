@@ -1,0 +1,159 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Collect market data{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Collect market data</h1><p>Record prices you check in person. They're saved as approved prices straight away.</p></div>
+</div>
+<div class="alert alert-warning queue-banner mb-4" id="queueBanner" role="status" aria-live="polite">
+  <i class="fa-solid fa-wifi" aria-hidden="true"></i>
+  <div class="flex-grow-1"><strong id="queueCount">0</strong> price(s) are saved on this device because the connection dropped. They'll be sent automatically when you're back online.</div>
+  <button class="btn btn-sm btn-light" type="button" id="syncNow">Send now</button>
+</div>
+<div class="row g-4">
+  <div class="col-lg-5 stack">
+    <section class="panel">
+      <div class="panel-head"><div><h2 class="h-section">1. Choose a market</h2><p>See the latest prices recorded there.</p></div></div>
+      <form method="get" class="panel-body d-flex gap-2">
+        <label class="visually-hidden" for="pickMarket">Market</label>
+        <select class="form-select" id="pickMarket" name="market">
+          <option value="">Choose a market</option>
+          {% for m in markets %}<option value="{{ m.pk }}" {% if market and market.pk == m.pk %}selected{% endif %}>{{ m.name }} — {{ m.area }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-light" type="submit">Open</button>
+      </form>
+      {% if market %}
+        {% if latest %}
+        <div class="table-wrap border-top"><table class="table">
+          <thead><tr><th>Product</th><th>Last price</th></tr></thead>
+          <tbody>{% for r in latest %}<tr><td>{{ r.product.name }}<div class="cell-sub">{{ r.product.unit }}</div></td><td class="tabular">{{ r.price|taka }}<div class="cell-sub">{{ r.report_date|date:"d M" }}</div></td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}<p class="panel-body pt-0 small-meta mb-0">No approved prices at {{ market.name }} yet.</p>{% endif %}
+      {% endif %}
+    </section>
+  </div>
+  <div class="col-lg-7 stack">
+    <section class="panel">
+      <div class="panel-head"><div><h2 class="h-section">2. Enter a price</h2><p>Fields marked * are required.</p></div></div>
+      <form method="post" id="collectForm" class="panel-body form-grid" novalidate data-api="{% url 'staff:collect_api' %}">
+        {% csrf_token %}
+        <div id="collectResult" aria-live="polite"></div>
+        {% include "partials/form_errors.html" %}
+        <div class="row g-3">
+          <div class="col-md-6">{% include "partials/field.html" with field=form.market %}</div>
+          <div class="col-md-6">{% include "partials/field.html" with field=form.product %}</div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">{% include "partials/field.html" with field=form.price prefix="৳" %}</div>
+          <div class="col-md-6">{% include "partials/field.html" with field=form.report_date %}</div>
+        </div>
+        {% include "partials/field.html" with field=form.description %}
+        <div class="d-flex gap-2 align-items-center"><button class="btn btn-primary" type="submit" id="collectSubmit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save price</button>
+          <span class="small-meta">After saving, the market stays selected so you can enter the next product.</span></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Collected by you today</h2></div>
+      {% if collected_today %}
+      <ul class="list-plain" id="todayList">{% for r in collected_today %}<li class="list-row"><div class="grow small"><strong>{{ r.product.name }}</strong> · {{ r.market.name }}<div class="cell-sub">{{ r.submitted_at|time:"H:i" }}</div></div><span class="fw-semibold tabular">{{ r.price|taka }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="panel-body small-meta mb-0" id="todayEmpty">Nothing collected yet today.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+/* Collect Data: [if internet fail] temporarySave() in the browser; [connection restored] syncData() -> resumeCollection(). */
+(function () {
+  const form = document.getElementById("collectForm");
+  if (!form) return;
+  const KEY = "lmpr-collect-queue";
+  const api = form.dataset.api;
+  const csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
+  const banner = document.getElementById("queueBanner");
+  const result = document.getElementById("collectResult");
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } };
+  const save = (q) => { try { localStorage.setItem(KEY, JSON.stringify(q)); } catch (e) {} };
+  function showQueue() {
+    const n = load().length;
+    document.getElementById("queueCount").textContent = n;
+    banner.classList.toggle("show", n > 0);
+  }
+  function say(kind, text) {
+    result.innerHTML = '<div class="alert alert-' + kind + '"><i class="fa-solid ' + (kind === "success" ? "fa-circle-check" : kind === "warning" ? "fa-wifi" : "fa-circle-exclamation") + '" aria-hidden="true"></i><div></div></div>';
+    result.querySelector("div div").textContent = text;
+  }
+  function clearErrors() {
+    form.querySelectorAll(".is-invalid").forEach((el) => el.classList.remove("is-invalid"));
+    form.querySelectorAll(".js-err").forEach((el) => el.remove());
+  }
+  function showErrors(errors) {
+    Object.entries(errors).forEach(([field, msgs]) => {
+      const el = form.querySelector("[name=" + field + "]");
+      if (el) {
+        el.classList.add("is-invalid");
+        const d = document.createElement("div");
+        d.className = "invalid-feedback d-block js-err";
+        d.textContent = msgs.join(" ");
+        (el.closest(".input-group") || el).insertAdjacentElement("afterend", d);
+      } else {
+        say("danger", msgs.join(" "));
+      }
+    });
+  }
+  async function send(entry) {
+    const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": csrf }, body: JSON.stringify(entry), credentials: "same-origin" });
+    const data = await r.json().catch(() => ({ ok: false, errors: { __all__: ["Unexpected server response."] } }));
+    return data;
+  }
+  async function syncData() {
+    let q = load();
+    if (!q.length || !navigator.onLine) return;
+    const left = [];
+    let sent = 0, failed = [];
+    for (const entry of q) {
+      try {
+        const data = await send(entry);
+        if (data.ok) sent++; else failed.push(Object.values(data.errors || {}).flat().join(" "));
+      } catch (e) { left.push(entry); }
+    }
+    save(left);
+    showQueue();
+    if (sent) say("success", "Connection restored. " + sent + " saved price(s) were sent. You can continue collecting.");
+    if (failed.length) say("danger", "Some saved prices couldn't be stored: " + failed.join(" | "));
+    if (sent) setTimeout(() => window.location.reload(), 1500);
+  }
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearErrors();
+    const entry = Object.fromEntries(new FormData(form).entries());
+    delete entry.csrfmiddlewaretoken;
+    if (!navigator.onLine) {
+      const q = load(); q.push(entry); save(q); showQueue();
+      say("warning", "You're offline. The price was saved on this device and will be sent when the connection is back.");
+      form.querySelector("[name=price]").value = "";
+      return;
+    }
+    try {
+      const data = await send(entry);
+      if (data.ok) {
+        say("success", data.message);
+        form.querySelector("[name=price]").value = "";
+        form.querySelector("[name=description]").value = "";
+        form.querySelector("[name=product]").focus();
+        setTimeout(() => { window.location.href = window.location.pathname + "?market=" + encodeURIComponent(entry.market); }, 900);
+      } else {
+        showErrors(data.errors || {});
+      }
+    } catch (err) {
+      const q = load(); q.push(entry); save(q); showQueue();
+      say("warning", "The connection failed. The price was saved on this device and will be sent automatically.");
+    }
+  });
+  document.getElementById("syncNow").addEventListener("click", syncData);
+  window.addEventListener("online", syncData);
+  showQueue();
+  syncData();
+})();
+</script>
+{% endblock %}

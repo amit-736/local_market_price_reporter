@@ -1,0 +1,215 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Report a price{% endblock %}
+{% block content %}
+{# Page pattern: Form (one task, one primary action). #}
+<div class="page-head">
+  <div><h1 class="h-page">Report a price</h1><p>Report what a product costs. Staff check every report before it counts in the statistics.</p></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate data-live-validate id="reportForm">
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  <div class="row g-4">
+    {# ---------------------------------------------------------------- 1. Product #}
+    <div class="col-lg-5">
+      <section class="panel" aria-labelledby="stepProduct">
+        <div class="panel-head"><div><h2 class="h-section field-required" id="stepProduct">1. Choose the product</h2><p>All {{ products|length }} products are listed. Type to narrow the list.</p></div></div>
+        <div class="panel-body pb-3">
+          <div class="row g-2">
+            <div class="col-7">
+              <label class="form-label" for="productFilter">Filter products</label>
+              <input class="form-control" id="productFilter" type="search" placeholder="e.g. rice" autocomplete="off" aria-controls="productList">
+            </div>
+            <div class="col-5">
+              <label class="form-label" for="categoryFilter">Category</label>
+              <select class="form-select" id="categoryFilter" aria-controls="productList">
+                <option value="">All categories</option>
+                {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <fieldset class="product-picker {% if form.product.errors %}is-invalid{% endif %}" id="productList" aria-describedby="productError productCount"
+                  {% if form.product.errors %}aria-invalid="true"{% endif %}>
+          <legend class="visually-hidden">Product</legend>
+          {% regroup products by category.name as groups %}
+          {% for g in groups %}
+          <div class="picker-group" data-category="{{ g.grouper }}">
+            <p class="picker-group-label">{{ g.grouper }}</p>
+            {% for p in g.list %}
+            <label class="picker-row" data-search="{{ p.name|lower }} {{ p.brand|lower }} {{ g.grouper|lower }}">
+              <input class="visually-hidden picker-input" type="radio" name="product" value="{{ p.pk }}" {% if selected_product == p.pk|stringformat:"d" %}checked{% endif %}>
+              {% if p.image %}<img class="picker-thumb" src="{{ p.image.url }}" alt="" loading="lazy" width="48" height="48">
+              {% else %}<span class="picker-thumb picker-thumb-icon" aria-hidden="true"><i class="fa-solid {{ p.category|category_icon }}"></i></span>{% endif %}
+              <span class="grow"><span class="cell-title d-block">{{ p.name }}</span><span class="cell-sub">{{ p.brand|default:"Local / Loose" }} · {{ p.unit }}</span></span>
+              <span class="picker-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+            </label>
+            {% endfor %}
+          </div>
+          {% endfor %}
+          <div class="empty picker-empty" id="pickerEmpty" hidden>
+            <h3>No products match your filter</h3>
+            <p>Try a shorter word or another category. If the product is missing, ask an admin to add it.</p>
+            <button class="btn btn-light btn-sm" type="button" id="clearProductFilter">Clear all filters</button>
+          </div>
+        </fieldset>
+        <div class="panel-foot d-flex justify-content-between gap-2">
+          <span class="small-meta" id="productCount" aria-live="polite"></span>
+          <span class="invalid-feedback d-block m-0" id="productError" {% if not form.product.errors %}hidden{% endif %}>{{ form.product.errors.0|default:"Choose the product you saw." }}</span>
+        </div>
+      </section>
+    </div>
+
+    {# ---------------------------------------------------------------- 2. Details #}
+    <div class="col-lg-7">
+      <section class="panel" aria-labelledby="stepDetails">
+        <div class="panel-head"><div><h2 class="h-section" id="stepDetails">2. Enter where and how much</h2><p>Fields marked * are required.</p></div></div>
+        <div class="panel-body form-grid">
+          <div class="selected-product" id="selectedProduct" aria-live="polite">
+            <span class="small-meta">Product:</span> <strong id="selectedProductName">None chosen yet</strong>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label field-required" for="id_area">Area</label>
+              <select class="form-select {% if form.area.errors %}is-invalid{% endif %}" id="id_area" name="area" required
+                      data-required-message="Choose the area of the market." aria-describedby="areaHelp areaError">
+                <option value="">Choose an area</option>
+                {% for a in form.fields.area.queryset %}<option value="{{ a.pk }}" {% if selected_area == a.pk|stringformat:"d" %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+              </select>
+              <div class="invalid-feedback" id="areaError">{{ form.area.errors.0 }}</div>
+              <div class="form-text" id="areaHelp">The market list shows only markets in this area.</div>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label field-required" for="id_market">Market</label>
+              <select class="form-select {% if form.market.errors %}is-invalid{% endif %}" id="id_market" name="market" required
+                      data-required-message="Choose the market where you saw this price." aria-describedby="marketError">
+                <option value="">Choose a market</option>
+                {% for m in markets %}<option value="{{ m.pk }}" data-area="{{ m.area_id }}" {% if selected_market == m.pk|stringformat:"d" %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+              </select>
+              <div class="invalid-feedback" id="marketError">{{ form.market.errors.0 }}</div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">{% include "partials/field.html" with field=form.price prefix="৳" %}</div>
+            <div class="col-md-6">{% include "partials/field.html" with field=form.report_date %}</div>
+          </div>
+          {% include "partials/field.html" with field=form.description %}
+
+          <div>
+            <label class="form-label field-required" for="id_evidence">{{ form.evidence.label }}</label>
+            <input type="file" name="evidence" id="id_evidence" multiple accept="image/jpeg,image/png,image/webp" required
+                   class="form-control {% if form.evidence.errors %}is-invalid{% endif %}"
+                   data-required-message="Add at least one photo of the product or its price tag." aria-describedby="evidenceError evidenceHelp">
+            <div class="invalid-feedback" id="evidenceError">{{ form.evidence.errors.0 }}</div>
+            <div class="form-text" id="evidenceHelp">{{ form.evidence.help_text }}</div>
+          </div>
+          <div id="evidencePreview" class="evidence-grid" aria-live="polite"></div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>Send for review</button>
+            <a class="btn btn-light" href="{% url 'price_reports:mine' %}">Cancel</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  // ---- 1. Product list: filter by text and category, show the chosen product ------------
+  const filter = document.getElementById("productFilter");
+  const category = document.getElementById("categoryFilter");
+  const groups = Array.from(document.querySelectorAll(".picker-group"));
+  const empty = document.getElementById("pickerEmpty");
+  const count = document.getElementById("productCount");
+  const chosenName = document.getElementById("selectedProductName");
+  const productError = document.getElementById("productError");
+  const picker = document.getElementById("productList");
+  const total = document.querySelectorAll(".picker-row").length;
+
+  function applyFilter() {
+    const q = filter.value.trim().toLowerCase();
+    const cat = category.value;
+    let shown = 0;
+    groups.forEach((g) => {
+      let inGroup = 0;
+      const catOk = !cat || g.dataset.category === cat;
+      g.querySelectorAll(".picker-row").forEach((row) => {
+        const ok = catOk && (!q || row.dataset.search.includes(q));
+        row.hidden = !ok;
+        if (ok) inGroup++;
+      });
+      g.hidden = inGroup === 0;
+      shown += inGroup;
+    });
+    empty.hidden = shown !== 0;
+    count.textContent = shown === total ? `${total} products` : `${shown} of ${total} products shown`;
+  }
+  function showChosen() {
+    const r = document.querySelector(".picker-input:checked");
+    chosenName.textContent = r ? r.closest(".picker-row").querySelector(".cell-title").textContent : "None chosen yet";
+    if (r) { productError.hidden = true; picker.classList.remove("is-invalid"); picker.removeAttribute("aria-invalid"); }
+  }
+  filter.addEventListener("input", applyFilter);
+  category.addEventListener("change", applyFilter);
+  document.getElementById("clearProductFilter").addEventListener("click", () => {
+    filter.value = ""; category.value = ""; applyFilter(); filter.focus();
+  });
+  document.querySelectorAll(".picker-input").forEach((r) => r.addEventListener("change", showChosen));
+  applyFilter();
+  showChosen();
+  const checked = document.querySelector(".picker-input:checked");
+  if (checked) checked.closest(".picker-row").scrollIntoView({ block: "nearest" });
+
+  // ---- 2. Area -> market: only markets in the chosen area ------------------------------
+  const area = document.getElementById("id_area");
+  const market = document.getElementById("id_market");
+  const allMarkets = Array.from(market.options).slice(1).map((o) => ({ value: o.value, text: o.text, area: o.dataset.area }));
+  function filterMarkets() {
+    const keep = market.value;
+    market.length = 1;
+    market.options[0].text = area.value ? "Choose a market" : "Choose an area first";
+    allMarkets.filter((m) => area.value && m.area === area.value).forEach((m) => {
+      const o = new Option(m.text, m.value, false, m.value === keep);
+      o.dataset.area = m.area;
+      market.add(o);
+    });
+  }
+  area.addEventListener("change", filterMarkets);
+  filterMarkets();
+
+  // ---- Product must be chosen: checked on submit (other fields use the shared live validation)
+  document.getElementById("reportForm").addEventListener("submit", (e) => {
+    if (!document.querySelector(".picker-input:checked")) {
+      e.preventDefault();
+      productError.hidden = false;
+      picker.classList.add("is-invalid");
+      picker.setAttribute("aria-invalid", "true");
+      picker.scrollIntoView({ block: "center", behavior: "smooth" });
+      filter.focus({ preventScroll: true });
+    }
+  }, true);
+
+  // ---- Preview chosen evidence photos ---------------------------------------------------
+  const input = document.getElementById("id_evidence");
+  const preview = document.getElementById("evidencePreview");
+  input.addEventListener("change", () => {
+    preview.innerHTML = "";
+    Array.from(input.files).slice(0, 3).forEach((f) => {
+      if (!f.type.startsWith("image/")) return;
+      const a = document.createElement("a");
+      const img = document.createElement("img");
+      img.alt = f.name;
+      img.src = URL.createObjectURL(f);
+      a.appendChild(img);
+      preview.appendChild(a);
+    });
+  });
+})();
+</script>
+{% endblock %}

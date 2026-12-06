@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% block title %}Manage products{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Products</h1><p>Add products and keep their details up to date. Inactive products are hidden from users.</p></div>
+  <div class="page-actions"><a class="btn btn-light" href="{% url 'manage:categories' %}"><i class="fa-solid fa-tags" aria-hidden="true"></i>Manage categories</a><a class="btn btn-primary" href="{% url 'manage:product_add' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Add product</a></div>
+</div>
+<form method="get" class="panel mb-4" role="search"><div class="panel-body filter-bar">
+  <div class="flex-grow-1"><label for="pq">Search</label><input class="form-control" id="pq" type="search" name="q" value="{{ q }}" placeholder="Name, brand or category"></div>
+  <div><label for="ps">Show</label><select class="form-select" id="ps" name="show"><option value="all" {% if show == 'all' %}selected{% endif %}>All products</option><option value="active" {% if show == 'active' %}selected{% endif %}>Active only</option><option value="inactive" {% if show == 'inactive' %}selected{% endif %}>Inactive only</option></select></div>
+  <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Search</button></div>
+</div></form>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>ID</th><th>Product</th><th>Category</th><th>Unit</th><th class="num">Reports</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for p in page_obj %}
+      <tr><td class="tabular">{{ p.pk }}</td><td><div class="d-flex align-items-center gap-2">{% if p.image %}<img class="product-photo" src="{{ p.image.url }}" alt="" loading="lazy">{% endif %}<div><span class="cell-title">{{ p.name }}</span><div class="cell-sub">{{ p.brand|default:"Local / Loose" }}</div></div></div></td><td><span class="tag">{{ p.category }}</span></td><td>{{ p.unit }}</td><td class="num">{{ p.n }}</td>
+      <td>{% if p.is_active %}<span class="badge-soft badge-soft-success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Active</span>{% else %}<span class="badge-soft badge-soft-muted"><i class="fa-solid fa-circle-pause" aria-hidden="true"></i>Inactive</span>{% endif %}</td>
+      <td class="text-end"><a class="btn btn-sm btn-light" href="{% url 'manage:product_edit' p.pk %}"><i class="fa-solid fa-pen" aria-hidden="true"></i>Edit</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}{% url 'manage:product_add' as add_url %}{% include "partials/empty.html" with icon="fa-boxes-stacked" title="No products found" text="Change the search or add a new product." cta_url=add_url cta_label="Add product" %}{% endif %}
+</section>
+{% endblock %}

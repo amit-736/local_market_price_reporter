@@ -1,0 +1,25 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Complaints{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1 class="h-page">Complaints</h1><p>Prices that users reported as incorrect. Open one to review it and decide.</p></div></div>
+<div class="seg mb-4">
+  <a class="{% if status == 'open' %}active{% endif %}" href="?status=open">Open <span class="text-muted">{{ counts.open }}</span></a>
+  <a class="{% if status == 'RESOLVED' %}active{% endif %}" href="?status=RESOLVED">Resolved <span class="text-muted">{{ counts.RESOLVED }}</span></a>
+  <a class="{% if status == 'DISMISSED' %}active{% endif %}" href="?status=DISMISSED">Dismissed <span class="text-muted">{{ counts.DISMISSED }}</span></a>
+  <a class="{% if status == 'all' %}active{% endif %}" href="?status=all">All</a>
+</div>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>#</th><th>Price report</th><th>Reason</th><th>From</th><th>Sent</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for c in page_obj %}
+      <tr><td class="tabular">{{ c.pk }}</td><td><span class="cell-title">{{ c.report.product.name }} · {{ c.report.price|taka }}</span><div class="cell-sub">{{ c.report.market.name }} · report #{{ c.report_id }}</div></td>
+      <td>{{ c.reason }}<div class="cell-sub">{{ c.details|truncatechars:60 }}</div></td><td>{{ c.user.full_name }}</td><td class="text-nowrap">{{ c.created_at|date:"d M Y" }}</td><td>{% complaint_status c.status %}</td>
+      <td class="text-end"><a class="btn btn-sm {% if c.is_open %}btn-primary{% else %}btn-light{% endif %}" href="{% url 'manage:complaint_detail' c.pk %}">{% if c.is_open %}Review{% else %}Open{% endif %}</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}{% include "partials/empty.html" with icon="fa-circle-check" title="No complaints here" text="When users report incorrect prices, their complaints appear here." %}{% endif %}
+</section>
+{% endblock %}

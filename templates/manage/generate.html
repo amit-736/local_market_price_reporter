@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Generate report{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1 class="h-page">Generate report</h1><p>Summarise price reports for a period, with product-wise and market-wise prices. Export as PDF or CSV.</p></div></div>
+<div class="row g-4">
+  <div class="col-lg-5"><section class="panel">
+    <div class="panel-head"><h2 class="h-section">Choose a period</h2></div>
+    <form method="post" class="panel-body form-grid" novalidate>{% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      <div class="row g-3"><div class="col-6">{% include "partials/field.html" with field=form.start_date %}</div><div class="col-6">{% include "partials/field.html" with field=form.end_date %}</div></div>
+      <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i>Generate report</button></div>
+    </form>
+  </section></div>
+  <div class="col-lg-7"><section class="panel">
+    <div class="panel-head"><h2 class="h-section">Previous reports</h2></div>
+    {% if history %}
+    <div class="table-wrap"><table class="table table-hover"><thead><tr><th>Period</th><th class="num">Reports</th><th class="num">Approved</th><th>Generated</th><th></th></tr></thead>
+    <tbody>{% for s in history %}<tr><td><a class="cell-title" href="{% url 'manage:summary' s.pk %}">{{ s.start_date|date:"d M Y" }} – {{ s.end_date|date:"d M Y" }}</a></td><td class="num">{{ s.total_reports }}</td><td class="num">{{ s.approved_reports }}</td><td class="text-nowrap">{{ s.generated_at|date:"d M, H:i" }}<div class="cell-sub">{{ s.generated_by.full_name }}</div></td>
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" href="{% url 'manage:summary_pdf' s.pk %}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>PDF</a> <a class="btn btn-sm btn-light" href="{% url 'manage:summary_csv' s.pk %}"><i class="fa-solid fa-file-csv" aria-hidden="true"></i>CSV</a></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}{% include "partials/empty.html" with icon="fa-file-lines" title="No reports generated yet" text="Choose a period and generate your first report." %}{% endif %}
+  </section></div>
+</div>
+{% endblock %}

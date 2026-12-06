@@ -1,0 +1,8 @@
+# Local Market Price Reporter – Python dependencies
+Django>=5.1,<5.2
+Pillow>=10.4
+reportlab>=4.2
+python-dotenv>=1.0
+# Only needed if you switch to MySQL (DB_ENGINE=mysql in .env)
+PyMySQL>=1.1
+cryptography>=42.0

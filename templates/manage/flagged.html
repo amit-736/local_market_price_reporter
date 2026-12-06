@@ -1,0 +1,20 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Flagged reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1 class="h-page">Flagged reports</h1><p>Reports with an open complaint, or where at least two votes say the price is inaccurate and they outnumber the accurate votes.</p></div></div>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>#</th><th>Product</th><th>Market</th><th class="num">Price</th><th>Votes</th><th>Open complaints</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for r in page_obj %}
+      <tr><td class="tabular">{{ r.pk }}</td><td><span class="cell-title">{{ r.product.name }}</span><div class="cell-sub">by {{ r.submitted_by.full_name }}</div></td><td>{{ r.market.name }}</td><td class="num fw-semibold">{{ r.price|taka }}</td>
+      <td class="small text-nowrap"><i class="fa-solid fa-thumbs-up text-muted" aria-hidden="true"></i> {{ r.accurate_votes }} · <i class="fa-solid fa-thumbs-down text-muted" aria-hidden="true"></i> {{ r.inaccurate_votes }}</td>
+      <td>{% if r.n_open %}<span class="badge-soft badge-soft-danger"><i class="fa-solid fa-flag" aria-hidden="true"></i>{{ r.n_open }}</span>{% else %}<span class="small-meta">—</span>{% endif %}</td>
+      <td>{% report_status r.status %}</td><td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'manage:flagged_detail' r.pk %}">Review</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}{% include "partials/empty.html" with icon="fa-flag-checkered" title="No flagged reports" text="Nothing needs your attention right now." %}{% endif %}
+</section>
+{% endblock %}

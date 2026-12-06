@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a class="brand px-0" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">৳</span><span>Local Market Price Reporter<small>Dhaka Division, Bangladesh</small></span></a>
+    <div class="quote">
+      <h2>Share a price, help your neighbourhood.</h2>
+      <p>With an account you can report prices with a photo of the price tag or receipt, vote on other reports, and flag prices that look wrong.</p>
+    </div>
+    <p class="small-meta mb-0">We only ask for what we need. Your phone number and email are never shown publicly.</p>
+  </aside>
+  <main class="auth-main" id="main" tabindex="-1">
+    <div class="auth-card">
+      <h1>Create your account</h1>
+      <p class="text-muted mb-4">It takes under a minute.</p>
+      {% include "partials/form_errors.html" %}
+      <form method="post" class="form-grid" novalidate>
+        {% csrf_token %}
+        {% include "partials/field.html" with field=form.full_name %}
+        {% include "partials/field.html" with field=form.email %}
+        {% include "partials/field.html" with field=form.phone %}
+        {% include "partials/field.html" with field=form.password1 %}
+        {% include "partials/field.html" with field=form.password2 %}
+        <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>Create account</button>
+      </form>
+      <p class="mt-4 small">Already registered? <a href="{% url 'accounts:login' %}">Log in</a></p>
+    </div>
+  </main>
+</div>
+{% endblock %}

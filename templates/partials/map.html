@@ -1,0 +1,11 @@
+{# Usage: include with points=<list of dicts> map_id="xMap" [small=1] [zoom=12] [pick=1 lat_input=id lng_input=id] [label="..."] #}
+{% with data_id=map_id|add:"-data" %}
+{{ points|json_script:data_id }}
+<div class="map-box {% if small %}sm{% endif %}" id="{{ map_id }}" data-lmpr-map data-points="{{ data_id }}" data-zoom="{{ zoom|default:11 }}"
+     {% if pick %}data-pick="1" data-lat-input="{{ lat_input }}" data-lng-input="{{ lng_input }}"{% endif %}
+     role="region" aria-label="{{ label|default:'Map of markets in Dhaka Division' }}"></div>
+<p class="map-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+{% if GOOGLE_MAPS_API_KEY %}Map limited to Dhaka Division.{% if pick %} Click the map to set the market's location.{% endif %}
+{% else %}Showing Google's embedded map. Add a GOOGLE_MAPS_API_KEY in .env to see every market as a pin{% if pick %} and pick locations by clicking{% endif %}.{% endif %}
+</p>
+{% endwith %}

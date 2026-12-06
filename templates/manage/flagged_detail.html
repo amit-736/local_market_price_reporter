@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Flagged report #{{ report.pk }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'manage:flagged' %}">Flagged reports</a><span aria-hidden="true">/</span><span>#{{ report.pk }}</span></div>
+<div class="page-head"><div><h1 class="h-page">{{ report.product.name }} at {{ report.market.name }}</h1><p>Decide whether this price is incorrect. Removing it takes it out of all statistics.</p></div></div>
+<div class="row g-4">
+  <div class="col-lg-7 stack">
+    {% include "partials/report_card.html" %}
+    <section class="panel"><div class="panel-head"><h2 class="h-section">Complaints</h2><span class="small-meta">{{ complaints|length }}</span></div>
+      {% if complaints %}<ul class="list-plain">{% for c in complaints %}<li class="list-row"><div class="grow small"><a class="cell-title" href="{% url 'manage:complaint_detail' c.pk %}">#{{ c.pk }} {{ c.reason }}</a> · {{ c.user.full_name }}<div class="cell-sub">{{ c.details|truncatechars:140 }}</div></div>{% complaint_status c.status %}</li>{% endfor %}</ul>
+      {% else %}<p class="panel-body small-meta mb-0">No complaints. It was flagged by votes.</p>{% endif %}</section>
+    <section class="panel"><div class="panel-head"><h2 class="h-section">Votes</h2></div>
+      {% if votes %}<ul class="list-plain">{% for v in votes %}<li class="list-row"><i class="fa-solid {% if v.decision == 'ACCURATE' %}fa-thumbs-up ok{% else %}fa-thumbs-down bad{% endif %} mt-1" aria-hidden="true"></i><div class="grow small"><strong>{{ v.user.full_name }}</strong>{% if v.comment %}<div class="cell-sub">“{{ v.comment }}”</div>{% endif %}</div></li>{% endfor %}</ul>
+      {% else %}<p class="panel-body small-meta mb-0">No votes.</p>{% endif %}</section>
+  </div>
+  <div class="col-lg-5 stack">
+    {% include "partials/validity.html" %}
+    <section class="panel"><div class="panel-head"><h2 class="h-section">Decision</h2>{% report_status report.status %}</div>
+      <div class="panel-body">
+        {% if report.is_visible %}
+        <form method="post" data-confirm="Remove report #{{ report.pk }} ({{ report.product.name }} at {{ report.market.name }}) as incorrect?" data-confirm-body="It is taken out of the statistics, open complaints are resolved and everyone involved is notified." data-confirm-action="Remove report">{% csrf_token %}<input type="hidden" name="action" value="remove">
+          <p class="small"><strong>Report is incorrect.</strong> The report is removed, open complaints are resolved, and everyone involved is notified.</p>
+          <button class="btn btn-danger w-100" type="submit"><i class="fa-solid fa-trash-can" aria-hidden="true"></i>Remove incorrect report</button></form>
+        <hr class="my-4" style="border-color:var(--hairline);opacity:1">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="keep">
+          <p class="small"><strong>Report is correct.</strong> The report stays and open complaints are dismissed.</p>
+          <button class="btn btn-light w-100" type="submit"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Keep report</button></form>
+        {% else %}<p class="small mb-0">This report has already been taken down.</p>{% endif %}
+      </div>
+    </section>
+    {% url "manage:flagged" as flagged_url %}{% include "partials/delete_report.html" with report=report next_url=flagged_url %}
+  </div>
+</div>
+{% endblock %}

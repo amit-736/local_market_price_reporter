@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% block title %}Manage markets{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Markets</h1><p>Add markets in Dhaka Division, update their details, or deactivate them.</p></div>
+  <div class="page-actions"><a class="btn btn-light" href="{% url 'manage:areas' %}"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>Manage areas</a><a class="btn btn-primary" href="{% url 'manage:market_add' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Add market</a></div>
+</div>
+<form method="get" class="panel mb-4" role="search"><div class="panel-body filter-bar">
+  <div class="flex-grow-1"><label for="mq">Search</label><input class="form-control" id="mq" type="search" name="q" value="{{ q }}" placeholder="Name, area or city"></div>
+  <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Search</button></div>
+</div></form>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>ID</th><th>Market</th><th>Area / city</th><th>Contact</th><th>Location</th><th class="num">Reports</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for m in page_obj %}
+      <tr><td class="tabular">{{ m.pk }}</td><td><a class="cell-title" href="{{ m.get_absolute_url }}">{{ m.name }}</a><div class="cell-sub">{{ m.address|truncatechars:48 }}</div></td><td>{{ m.area }}<div class="cell-sub">{{ m.city }}</div></td><td>{{ m.contact_number|default:"—" }}</td>
+      <td>{% if m.has_location %}<span class="badge-soft badge-soft-success"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Set</span>{% else %}<span class="small-meta">Not set</span>{% endif %}</td><td class="num">{{ m.n }}</td>
+      <td>{% if m.is_active %}<span class="badge-soft badge-soft-success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Active</span>{% else %}<span class="badge-soft badge-soft-muted"><i class="fa-solid fa-circle-pause" aria-hidden="true"></i>Inactive</span>{% endif %}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-light" href="{% url 'manage:market_edit' m.pk %}"><i class="fa-solid fa-pen" aria-hidden="true"></i>Edit</a>
+        <form class="d-inline" method="post" action="{% url 'manage:market_toggle' m.pk %}" {% if m.is_active %}data-confirm="Deactivate market “{{ m.name }}”?" data-confirm-body="People won't be able to report prices there. Its past prices stay in the statistics, and you can activate it again later." data-confirm-action="Deactivate market"{% endif %}>{% csrf_token %}
+          <button class="btn btn-sm {% if m.is_active %}btn-outline-danger{% else %}btn-light{% endif %}" type="submit">{% if m.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>
+      </td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}{% url 'manage:market_add' as add_url %}{% include "partials/empty.html" with icon="fa-store" title="No markets found" cta_url=add_url cta_label="Add market" %}{% endif %}
+</section>
+{% endblock %}

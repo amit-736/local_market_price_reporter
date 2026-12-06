@@ -1,0 +1,10 @@
+{% if messages %}
+<div class="messages" role="status" aria-live="polite">
+  {% for m in messages %}
+  <div class="alert alert-{{ m.tags|default:'info' }} mb-0">
+    <i class="fa-solid {% if m.tags == 'success' %}fa-circle-check{% elif m.tags == 'danger' %}fa-circle-exclamation{% elif m.tags == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
+    <div>{{ m }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

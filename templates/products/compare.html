@@ -1,0 +1,58 @@
+{% extends "layouts/app.html" %}
+{% load ui static %}
+{% block title %}Compare {{ product.name }} prices{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'products:stats_search' %}">Price statistics</a><span aria-hidden="true">/</span><a href="{{ product.get_absolute_url }}">{{ product.name }}</a><span aria-hidden="true">/</span><span>Compare markets</span></div>
+<div class="page-head">
+  <div><h1 class="h-page">{{ product.name }} · compare markets</h1><p>Average approved price in each market, cheapest first. {{ product.brand|default:"Local / Loose" }}, {{ product.unit }}.</p></div>
+  <div class="page-actions"><div class="seg"><a href="{% url 'products:history' product.pk %}">History</a><a class="active" href="{% url 'products:compare' product.pk %}" aria-current="page">Compare markets</a></div></div>
+</div>
+
+<form method="get" class="panel mb-4" novalidate><div class="panel-body filter-bar">
+  <div><label for="{{ form.area.id_for_label }}">Area</label>{{ form.area }}</div>
+  <div><label for="{{ form.date_from.id_for_label }}">From</label>{{ form.date_from }}</div>
+  <div><label for="{{ form.date_to.id_for_label }}">To</label>{{ form.date_to }}</div>
+  <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i>Compare</button></div>
+  <div><a class="btn btn-light" href="{% url 'products:compare' product.pk %}">Reset</a></div>
+</div></form>
+
+{% if rows %}
+<div class="stat-grid mb-4">
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-trophy" aria-hidden="true"></i>Cheapest market</span><span class="stat-value" style="font-size:1.25rem;line-height:1.75rem">{{ cheapest.market__name }}</span><span class="stat-note">{{ cheapest.avg|taka }} average · {{ cheapest.market__area__name }}</span></div>
+  {% if dearest %}<div class="stat"><span class="stat-label"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i>Most expensive</span><span class="stat-value" style="font-size:1.25rem;line-height:1.75rem">{{ dearest.market__name }}</span><span class="stat-note">{{ dearest.avg|taka }} average · {{ dearest.market__area__name }}</span></div>{% endif %}
+  <div class="stat"><span class="stat-label"><i class="fa-solid fa-store" aria-hidden="true"></i>Markets compared</span><span class="stat-value">{{ rows|length }}</span><span class="stat-note">{{ date_from|date:"d M" }} – {{ date_to|date:"d M Y" }}{% if area %} · {{ area }}{% endif %}</span></div>
+</div>
+<section class="panel mb-4">
+  <div class="panel-head"><h2 class="h-section">Average price by market</h2></div>
+  <div class="panel-body"><div class="chart-box"><canvas id="compareChart" role="img" aria-label="Bar chart comparing {{ product.name }} prices across markets"></canvas></div></div>
+</section>
+{{ chart|json_script:"compare-data" }}
+<section class="panel">
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>#</th><th>Market</th><th class="num">Average</th><th class="num">Lowest</th><th class="num">Highest</th><th class="num">Latest</th><th class="num">Reports</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="tabular">{{ forloop.counter }}</td>
+        <td><a class="cell-title" href="{% url 'markets:detail' r.market_id %}">{{ r.market__name }}</a> {% if forloop.first %}<span class="badge-soft badge-soft-success ms-1"><i class="fa-solid fa-trophy" aria-hidden="true"></i>Cheapest</span>{% endif %}<div class="cell-sub">{{ r.market__area__name }}</div></td>
+        <td class="num fw-semibold">{{ r.avg|taka }}</td><td class="num">{{ r.low|taka }}</td><td class="num">{{ r.high|taka }}</td>
+        <td class="num">{{ r.latest_price|taka }}<div class="cell-sub">{{ r.latest_date|date:"d M" }}</div></td><td class="num">{{ r.n }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% else %}
+<div class="panel">
+  {% url 'price_reports:submit' as submit_url %}
+  {% include "partials/empty.html" with icon="fa-scale-balanced" title="No price reports found" text="No market has an approved price for this product with these filters. Try all areas or a longer date range." cta_url=submit_url cta_label="Report a price" %}
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+{% if rows %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+<script>LmprCharts.marketBars("compareChart", JSON.parse(document.getElementById("compare-data").textContent));</script>
+{% endif %}
+{% endblock %}

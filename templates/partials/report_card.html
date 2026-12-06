@@ -1,0 +1,24 @@
+{% load ui %}
+<section class="panel"><div class="panel-body">
+  <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+    <div><div class="small-meta mb-1">Reported price</div><div class="price-big">{{ report.price|taka }} <span class="price-unit">{{ report.product.unit }}</span></div></div>
+    {% report_status report.status %}
+  </div>
+  <hr class="my-4" style="border-color:var(--hairline);opacity:1">
+  <dl class="kv">
+    <dt>Report</dt><dd><a href="{{ report.get_absolute_url }}">#{{ report.pk }}</a> · {{ report.get_source_display }}</dd>
+    <dt>Product</dt><dd>{{ report.product.name }} · {{ report.product.brand|default:"Local / Loose" }}</dd>
+    <dt>Market</dt><dd>{{ report.market.name }} · {{ report.market.area }}, {{ report.market.city }}</dd>
+    <dt>Date seen</dt><dd>{{ report.report_date|date:"d M Y" }}</dd>
+    <dt>Reported by</dt><dd>{{ report.submitted_by.full_name }} · {{ report.submitted_at|date:"d M Y, H:i" }}</dd>
+    <dt>Description</dt><dd class="prose">{{ report.description|default:"—" }}</dd>
+    {% if report.review_note %}<dt>Review note</dt><dd>{{ report.review_note }}</dd>{% endif %}
+  </dl>
+</div></section>
+<section class="panel">
+  <div class="panel-head"><h2 class="h-section">Evidence</h2><span class="small-meta">{{ evidence|length }} photo{{ evidence|length|pluralize }}</span></div>
+  <div class="panel-body">
+    {% if evidence %}<div class="evidence-grid">{% for e in evidence %}<a href="{{ e.file.url }}" target="_blank" rel="noopener" aria-label="Open evidence photo {{ forloop.counter }}"><img src="{{ e.file.url }}" alt="Evidence photo {{ forloop.counter }}" loading="lazy"></a>{% endfor %}</div>
+    {% else %}<p class="small-meta mb-0">No photo attached.</p>{% endif %}
+  </div>
+</section>

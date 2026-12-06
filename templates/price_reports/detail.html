@@ -1,0 +1,121 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Report #{{ report.pk }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'products:list' %}">Products</a><span aria-hidden="true">/</span><a href="{{ report.product.get_absolute_url }}">{{ report.product.name }}</a><span aria-hidden="true">/</span><span>Report #{{ report.pk }}</span></div>
+<div class="page-head">
+  <div><h1 class="h-page">{{ report.product.name }} at {{ report.market.name }}</h1><p>Reported by {% if is_owner %}you{% else %}{{ report.submitted_by.full_name }}{% endif %} on {{ report.submitted_at|date:"d M Y, H:i" }} · {{ report.get_source_display }}</p></div>
+  <div class="page-actions">
+    {% if user.is_staff_role and report.status == 'PENDING' %}<a class="btn btn-primary" href="{% url 'staff:review' report.pk %}"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Review as staff</a>{% endif %}
+    {% if not is_owner and report.is_visible %}<a class="btn btn-light" href="{% url 'complaints:new' report.pk %}"><i class="fa-regular fa-flag" aria-hidden="true"></i>Report a problem</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8 stack">
+    <section class="panel"><div class="panel-body">
+      <div class="d-flex flex-wrap justify-content-between gap-4 align-items-start">
+        <div><div class="small-meta mb-1">Reported price</div><div class="price-big">{{ report.price|taka }} <span class="price-unit">{{ report.product.unit }}</span></div></div>
+        <div>{% report_status report.status %}</div>
+      </div>
+      <hr class="my-4" style="border-color:var(--hairline);opacity:1">
+      <dl class="kv">
+        <dt>Product</dt><dd><a href="{{ report.product.get_absolute_url }}">{{ report.product.name }}</a> · {{ report.product.brand|default:"Local / Loose" }}</dd>
+        <dt>Market</dt><dd><a href="{{ report.market.get_absolute_url }}">{{ report.market.name }}</a> · {{ report.market.area }}, {{ report.market.city }}</dd>
+        <dt>Date seen</dt><dd>{{ report.report_date|date:"l, d M Y" }}</dd>
+        <dt>Description</dt><dd class="prose">{{ report.description|default:"—" }}</dd>
+        {% if report.reviewed_by %}<dt>Reviewed</dt><dd>{{ report.get_status_display }} by {{ report.reviewed_by.full_name }} on {{ report.reviewed_at|date:"d M Y, H:i" }}{% if report.review_note %}<div class="cell-sub">{{ report.review_note }}</div>{% endif %}</dd>{% endif %}
+      </dl>
+    </div></section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Evidence</h2><span class="small-meta">{{ evidence|length }} photo{{ evidence|length|pluralize }}</span></div>
+      <div class="panel-body">
+        {% if evidence %}
+        <div class="evidence-grid">{% for e in evidence %}<a href="{{ e.file.url }}" target="_blank" rel="noopener" aria-label="Open evidence photo {{ forloop.counter }} in a new tab"><img src="{{ e.file.url }}" alt="Evidence photo {{ forloop.counter }} for this price report" loading="lazy"></a>{% endfor %}</div>
+        {% else %}<p class="small-meta mb-0">No photo was attached to this report.</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="panel" id="comments">
+      <div class="panel-head"><h2 class="h-section">Comments</h2><span class="small-meta">{{ comments|length }}</span></div>
+      <div class="panel-body">
+        {% for c in comments %}
+        <div class="comment">
+          <span class="avatar" aria-hidden="true">{{ c.user.initials }}</span>
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex gap-2 align-items-baseline flex-wrap"><strong class="small">{{ c.user.full_name }}</strong><span class="small-meta">{{ c.created_at|timesince }} ago{% if c.was_edited %} · edited{% endif %}</span></div>
+            <div class="small prose mt-1" id="comment-text-{{ c.pk }}">{{ c.content|linebreaksbr }}</div>
+            {% if c.user_id == user.pk or user.is_admin_role %}
+            <div class="d-flex gap-2 mt-2">
+              {% if c.user_id == user.pk %}
+              <details><summary class="small text-success" style="cursor:pointer">Edit</summary>
+                <form method="post" action="{% url 'price_reports:comment_edit' c.pk %}" class="mt-2 d-grid gap-2" style="min-width:280px">{% csrf_token %}
+                  <label class="visually-hidden" for="edit-{{ c.pk }}">Edit comment</label>
+                  <textarea class="form-control" id="edit-{{ c.pk }}" name="content" rows="2" maxlength="1000">{{ c.content }}</textarea>
+                  <div><button class="btn btn-sm btn-primary" type="submit">Save comment</button></div>
+                </form>
+              </details>
+              {% endif %}
+              <form method="post" action="{% url 'price_reports:comment_delete' c.pk %}" data-confirm="Delete {% if c.user_id == user.pk %}your{% else %}{{ c.user.full_name }}'s{% endif %} comment from {{ c.created_at|date:'d M' }}?" data-confirm-body="“{{ c.content|truncatechars:80 }}” will be removed. This can't be undone." data-confirm-action="Delete comment">{% csrf_token %}<button class="btn btn-link btn-sm p-0 text-danger small" type="submit">Delete</button></form>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <p class="small-meta">No comments yet. Seen this product at this market? Add what you saw.</p>
+        {% endfor %}
+        {% if report.is_visible %}
+        <form method="post" action="{% url 'price_reports:comment' report.pk %}" class="form-grid mt-3" novalidate>{% csrf_token %}
+          {% include "partials/field.html" with field=comment_form.content %}
+          <div><button class="btn btn-light" type="submit"><i class="fa-regular fa-comment" aria-hidden="true"></i>Post comment</button></div>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-4 stack">
+    {% if user.is_admin_role %}{% url "manage:reports" as reports_url %}{% include "partials/delete_report.html" with report=report next_url=reports_url %}{% endif %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Community check</h2></div>
+      <div class="panel-body">
+        <div class="d-flex justify-content-between small mb-2"><span><i class="fa-solid fa-thumbs-up ok" aria-hidden="true"></i> {{ counts.accurate }} accurate</span><span>{{ counts.inaccurate }} inaccurate <i class="fa-solid fa-thumbs-down bad" aria-hidden="true"></i></span></div>
+        <div class="vote-bar {% if not counts.total %}empty-bar{% endif %}" role="img" aria-label="{{ counts.accurate }} accurate and {{ counts.inaccurate }} inaccurate votes"><span style="width:{{ counts.accuracy|default:0 }}%"></span></div>
+        <p class="small-meta mt-2 mb-0">{% if counts.total %}{{ counts.accuracy }}% of {{ counts.total }} vote{{ counts.total|pluralize }} say this price is accurate.{% else %}No votes yet.{% endif %}</p>
+
+        {% if can_vote %}
+        <form method="post" action="{% url 'price_reports:vote' report.pk %}" class="form-grid mt-4" novalidate>{% csrf_token %}
+          <fieldset>
+            <legend class="form-label">Is this price accurate?</legend>
+            <div class="d-flex gap-3">
+              <div class="form-check"><input class="form-check-input" type="radio" name="decision" id="vAcc" value="ACCURATE" required><label class="form-check-label" for="vAcc">Accurate</label></div>
+              <div class="form-check"><input class="form-check-input" type="radio" name="decision" id="vInacc" value="INACCURATE"><label class="form-check-label" for="vInacc">Inaccurate</label></div>
+            </div>
+          </fieldset>
+          {% include "partials/field.html" with field=vote_form.comment %}
+          <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-check-to-slot" aria-hidden="true"></i>Save my vote</button></div>
+        </form>
+        {% elif my_vote %}
+        <div class="alert alert-success mt-4 mb-0"><i class="fa-solid fa-check" aria-hidden="true"></i><div>You voted <strong>{{ my_vote.get_decision_display|lower }}</strong>{% if my_vote.comment %}: “{{ my_vote.comment }}”{% endif %}.</div></div>
+        {% elif is_owner %}
+        <p class="small-meta mt-4 mb-0">You can't vote on your own report.</p>
+        {% elif report.status == 'PENDING' %}
+        <div class="alert alert-info mt-4 mb-0"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><div>Voting opens after staff approve this report. Check back once it shows <strong>Approved</strong>.</div></div>
+        {% endif %}
+      </div>
+      {% if votes %}
+      <ul class="list-plain border-top">
+        {% for v in votes %}<li class="list-row"><i class="fa-solid {% if v.decision == 'ACCURATE' %}fa-thumbs-up ok{% else %}fa-thumbs-down bad{% endif %} mt-1" aria-hidden="true"></i><div class="grow small"><strong>{{ v.user.full_name }}</strong> <span class="small-meta">{{ v.verified_at|timesince }} ago</span>{% if v.comment %}<div class="cell-sub">{{ v.comment }}</div>{% endif %}</div></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+    {% if my_complaints %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Your complaints</h2></div>
+      <ul class="list-plain">{% for c in my_complaints %}<li class="list-row"><div class="grow small"><strong>{{ c.reason }}</strong><div class="cell-sub">{{ c.created_at|date:"d M Y" }}{% if c.resolution %} · {{ c.resolution }}{% endif %}</div></div>{% complaint_status c.status %}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

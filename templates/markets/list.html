@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Markets{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Markets &amp; map</h1><p>Local markets in Dhaka Division where prices are reported. Select a market to see its latest prices.</p></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-7 order-xl-2">
+    <section class="panel map-sticky"><div class="panel-body">
+      {% include "partials/map.html" with points=points map_id="marketsMap" zoom=11 %}
+    </div></section>
+  </div>
+  <div class="col-xl-5 order-xl-1">
+    <form method="get" class="panel mb-4" role="search"><div class="panel-body filter-bar">
+      <div class="flex-grow-1"><label for="mq">Search</label><input id="mq" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Market, area or city"></div>
+      <div><label for="marea">Area</label><select id="marea" class="form-select" name="area"><option value="">All areas</option>{% for a in areas %}<option value="{{ a }}" {% if a == area %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+      <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Find</button></div>
+    </div></form>
+    <section class="panel">
+      {% if markets %}
+      <ul class="list-plain">
+        {% for m in markets %}
+        <li class="list-row">
+          <span class="icon-tile"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+          <div class="grow">
+            <a class="cell-title" href="{{ m.get_absolute_url }}">{{ m.name }}</a>
+            <div class="cell-sub">{{ m.area }}, {{ m.city }} · {{ m.approved }} approved price{{ m.approved|pluralize }}{% if m.last_report %} · last {{ m.last_report|date:"d M" }}{% endif %}</div>
+          </div>
+          {% if m.has_location %}<button type="button" class="btn btn-sm btn-light" data-map-focus="marketsMap" data-id="{{ m.pk }}" data-lat="{{ m.latitude }}" data-lng="{{ m.longitude }}" aria-label="Show {{ m.name }} on the map" title="Show on map"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i></button>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {% url 'markets:list' as clear_url %}
+        {% include "partials/empty.html" with icon="fa-store" title="No markets found" text="Try another name or choose all areas." cta_url=clear_url cta_label="Show all markets" %}
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

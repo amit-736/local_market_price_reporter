@@ -1,0 +1,15 @@
+{# checkValidity() -> showValidityResult() #}
+<section class="panel">
+  <div class="panel-head"><div><h2 class="h-section">Validity check</h2><p>Advice only. You make the decision.</p></div>
+    <span class="badge-soft {% if validity.verdict.0 == 'ok' %}badge-soft-success{% elif validity.verdict.0 == 'warn' %}badge-soft-warning{% else %}badge-soft-danger{% endif %}">
+      <i class="fa-solid {% if validity.verdict.0 == 'ok' %}fa-circle-check{% elif validity.verdict.0 == 'warn' %}fa-circle-question{% else %}fa-circle-exclamation{% endif %}" aria-hidden="true"></i>{{ validity.verdict.1 }}</span>
+  </div>
+  <div class="panel-body">
+    <ul class="check-list">
+      {% for level, text in validity.checks %}
+      <li><i class="fa-solid {% if level == 'ok' %}fa-check ok{% elif level == 'warn' %}fa-minus warn{% else %}fa-xmark bad{% endif %}" aria-hidden="true"></i><span><span class="visually-hidden">{% if level == 'ok' %}Passed:{% elif level == 'warn' %}Unclear:{% else %}Failed:{% endif %}</span> {{ text }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="small-meta mt-3 mb-0">{{ validity.verdict.2 }}</p>
+  </div>
+</section>

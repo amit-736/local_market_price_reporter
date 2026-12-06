@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Profile</h1><p>Update your name and phone number, or change your password.</p></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="panel"><div class="panel-body">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <span class="avatar" style="width:48px;height:48px;font-size:1rem" aria-hidden="true">{{ user.initials }}</span>
+        <div><div class="fw-semibold">{{ user.full_name }}</div><div class="small-meta">{{ user.email }}</div></div>
+      </div>
+      <dl class="kv">
+        <dt>Role</dt><dd>{{ user.get_role_display }}</dd>
+        <dt>Status</dt><dd>{% account_status user.account_status %}</dd>
+        <dt>Member since</dt><dd>{{ user.created_at|date:"d M Y" }}</dd>
+        <dt>Reports</dt><dd class="tabular">{{ stats.reports }} ({{ stats.approved }} approved)</dd>
+        <dt>Votes cast</dt><dd class="tabular">{{ stats.votes }}</dd>
+        <dt>Complaints</dt><dd class="tabular">{{ stats.complaints }}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-8 stack">
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Personal details</h2></div>
+      <form method="post" class="panel-body form-grid" novalidate>
+        {% csrf_token %}
+        {% include "partials/form_errors.html" with form=profile_form %}
+        <div class="row g-3">
+          <div class="col-md-6">{% include "partials/field.html" with field=profile_form.full_name %}</div>
+          <div class="col-md-6">{% include "partials/field.html" with field=profile_form.phone %}</div>
+        </div>
+        <div><label class="form-label" for="emailRO">Email</label><input id="emailRO" class="form-control" value="{{ user.email }}" disabled><div class="form-text">Email is your login and can't be changed.</div></div>
+        <div><button class="btn btn-primary" type="submit" name="save_profile"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save details</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Change password</h2></div>
+      <form method="post" class="panel-body form-grid" novalidate>
+        {% csrf_token %}
+        {% include "partials/form_errors.html" with form=password_form %}
+        {% include "partials/field.html" with field=password_form.old_password %}
+        <div class="row g-3">
+          <div class="col-md-6">{% include "partials/field.html" with field=password_form.new_password1 %}</div>
+          <div class="col-md-6">{% include "partials/field.html" with field=password_form.new_password2 %}</div>
+        </div>
+        <div><button class="btn btn-light" type="submit" name="change_password"><i class="fa-solid fa-key" aria-hidden="true"></i>Change password</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

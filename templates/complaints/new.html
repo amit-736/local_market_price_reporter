@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Report a problem{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ report.product.get_absolute_url }}">{{ report.product.name }}</a><span aria-hidden="true">/</span><a href="{{ report.get_absolute_url }}">Report #{{ report.pk }}</a><span aria-hidden="true">/</span><span>Report a problem</span></div>
+<div class="page-head"><div><h1 class="h-page">Report a problem with this price</h1><p>Tell the admins what's wrong. They'll review the report and let you know the outcome.</p></div></div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="panel">
+      {% if existing %}
+      <div class="panel-body"><div class="alert alert-info mb-0"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><div>You already have an open complaint (#{{ existing.pk }}) about this report. You'll be notified when an admin handles it. <a href="{% url 'complaints:mine' %}">See my complaints</a></div></div></div>
+      {% else %}
+      <form method="post" class="panel-body form-grid" novalidate>{% csrf_token %}
+        {% include "partials/form_errors.html" %}
+        <div><label class="form-label" for="rid">Report ID</label><input class="form-control" id="rid" value="#{{ report.pk }}" disabled></div>
+        {% include "partials/field.html" with field=form.reason %}
+        {% include "partials/field.html" with field=form.details %}
+        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-flag" aria-hidden="true"></i>Send complaint</button><a class="btn btn-light" href="{{ report.get_absolute_url }}">Cancel</a></div>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+  <div class="col-lg-5">
+    <section class="panel"><div class="panel-head"><h2 class="h-section">The report</h2>{% report_status report.status %}</div><div class="panel-body">
+      <div class="price-big mb-2">{{ report.price|taka }} <span class="price-unit">{{ report.product.unit }}</span></div>
+      <dl class="kv"><dt>Product</dt><dd>{{ report.product.name }}</dd><dt>Market</dt><dd>{{ report.market.name }}, {{ report.market.area }}</dd><dt>Date seen</dt><dd>{{ report.report_date|date:"d M Y" }}</dd><dt>Description</dt><dd>{{ report.description|default:"—" }}</dd></dl>
+    </div></section>
+  </div>
+</div>
+{% endblock %}

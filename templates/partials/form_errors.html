@@ -1,0 +1,5 @@
+{% if form.non_field_errors %}
+<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div></div>
+{% elif form.errors %}
+<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>Some fields need attention. Check the highlighted fields below.</div></div>
+{% endif %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a class="brand px-0" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">৳</span><span>Local Market Price Reporter<small>Dhaka Division, Bangladesh</small></span></a>
+    <div class="quote">
+      <h2>Know the fair price before you go to the bazar.</h2>
+      <p>Neighbours report what rice, onion, eggs and oil cost today. Staff check the reports so the prices you see stay reliable.</p>
+    </div>
+    <p class="small-meta mb-0">Users, staff and admins all log in here.</p>
+  </aside>
+  <main class="auth-main" id="main" tabindex="-1">
+    <div class="auth-card">
+      {% include "partials/messages.html" %}
+      <h1>Log in</h1>
+      <p class="text-muted mb-4">Welcome back. Enter the email and password you registered with.</p>
+      {% include "partials/form_errors.html" %}
+      <form method="post" class="form-grid" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% include "partials/field.html" with field=form.email %}
+        {% include "partials/field.html" with field=form.password %}
+        {% include "partials/field.html" with field=form.remember %}
+        <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>Log in</button>
+      </form>
+      <p class="mt-4 small">New here? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+      <div class="panel mt-4"><div class="panel-body demo-box">
+        <strong class="d-block mb-2">Demo accounts (after running <code>seed_data</code>)</strong>
+        <div>Admin: <code>admin@lmpr.local</code> / <code>Admin@12345</code></div>
+        <div>Staff: <code>staff@lmpr.local</code> / <code>Staff@12345</code></div>
+        <div>User: <code>user@lmpr.local</code> / <code>User@12345</code></div>
+      </div></div>
+    </div>
+  </main>
+</div>
+{% endblock %}

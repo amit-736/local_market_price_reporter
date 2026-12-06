@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Product categories{% endblock %}
+{% block content %}
+{# Page pattern: List, with an inline add row (two short fields, no page change). #}
+<div class="page-head">
+  <div><h1 class="h-page">Categories</h1><p>Group products so people can find them quickly. New categories appear in the product form right away.</p></div>
+  <div class="page-actions"><a class="btn btn-light" href="{% url 'manage:product_add' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Add product</a></div>
+</div>
+
+<section class="panel mb-4" aria-labelledby="addCategory">
+  <div class="panel-head"><div><h2 class="h-section" id="addCategory">Add a category</h2><p>Names must be unique, for example “Bakery” or “Household items”.</p></div></div>
+  <form method="post" class="panel-body" novalidate data-live-validate>{% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    <div class="inline-add">
+      <div>
+        <label class="form-label field-required" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+        <input type="text" name="name" id="{{ form.name.id_for_label }}" maxlength="40" value="{{ form.name.value|default:'' }}" placeholder="e.g. Bakery"
+               class="form-control {% if form.name.errors %}is-invalid{% endif %}" data-required-message="Enter a category name." aria-describedby="catNameError">
+        <div class="invalid-feedback" id="catNameError">{{ form.name.errors.0 }}</div>
+      </div>
+      <div>
+        <label class="form-label" for="{{ form.icon.id_for_label }}">Icon</label>
+        <select class="form-select" name="icon" id="{{ form.icon.id_for_label }}">
+          {% for v, l in form.fields.icon.choices %}<option value="{{ v }}" {% if form.icon.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i>Add category</button></div>
+    </div>
+    <input type="hidden" name="is_active" value="on">
+  </form>
+</section>
+
+<section class="panel">
+  {% if categories %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>Category</th><th class="num">Products</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for c in categories %}
+      <tr>
+        <td><div class="d-flex align-items-center gap-2"><span class="product-icon" aria-hidden="true"><i class="fa-solid {{ c.icon }}"></i></span><span class="cell-title">{{ c.name }}</span></div></td>
+        <td class="num">{% if c.n %}<a href="{% url 'manage:products' %}?q={{ c.name|urlencode }}">{{ c.n }}</a>{% else %}0{% endif %}</td>
+        <td>{% if c.is_active %}<span class="badge-soft badge-soft-success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Active</span>{% else %}<span class="badge-soft badge-soft-muted"><i class="fa-solid fa-circle-pause" aria-hidden="true"></i>Inactive</span>{% endif %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-light" href="{% url 'manage:category_edit' c.pk %}"><i class="fa-solid fa-pen" aria-hidden="true"></i>Edit category</a></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon"><i class="fa-solid fa-tags" aria-hidden="true"></i></div>
+    <h3>No categories yet</h3>
+    <p>Add a category above so products can be grouped and filtered.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

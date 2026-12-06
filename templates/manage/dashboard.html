@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% load ui static %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Admin dashboard</h1><p>System overview. All numbers come live from the database.</p></div>
+  <div class="page-actions"><a class="btn btn-light" href="{% url 'manage:generate' %}"><i class="fa-solid fa-file-export" aria-hidden="true"></i>Generate report</a><a class="btn btn-primary" href="{% url 'manage:complaints' %}"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Handle complaints</a></div>
+</div>
+<div class="stat-grid mb-4">
+  <a class="stat" href="{% url 'manage:users' %}"><span class="stat-label"><i class="fa-solid fa-users" aria-hidden="true"></i>Registered users</span><span class="stat-value">{{ stats.users }}</span><span class="stat-note">{{ stats.blocked_users }} blocked or inactive</span></a>
+  <a class="stat" href="{% url 'manage:products' %}"><span class="stat-label"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Products</span><span class="stat-value">{{ stats.products }}</span><span class="stat-note">Active</span></a>
+  <a class="stat" href="{% url 'manage:markets' %}"><span class="stat-label"><i class="fa-solid fa-store" aria-hidden="true"></i>Markets</span><span class="stat-value">{{ stats.markets }}</span><span class="stat-note">Active</span></a>
+  <a class="stat" href="{% url 'manage:reports' %}"><span class="stat-label"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Price reports</span><span class="stat-value">{{ stats.reports }}</span><span class="stat-note">{{ stats.approved }} approved</span></a>
+  <a class="stat" href="{% url 'manage:complaints' %}"><span class="stat-label"><i class="fa-solid fa-flag" aria-hidden="true"></i>Pending complaints</span><span class="stat-value">{{ stats.pending_complaints }}</span><span class="stat-note">Open or under review</span></a>
+  <a class="stat" href="{% url 'staff:pending' %}"><span class="stat-label"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>Pending reports</span><span class="stat-value">{{ stats.pending_reports }}</span><span class="stat-note">Waiting for staff review</span></a>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-xl-8"><section class="panel h-100">
+    <div class="panel-head"><div><h2 class="h-section">Reporting activity</h2><p>Price reports submitted per day, last 30 days.</p></div></div>
+    <div class="panel-body"><div class="chart-box"><canvas id="activityChart" role="img" aria-label="Line chart of price reports submitted per day over the last 30 days"></canvas></div></div>
+  </section></div>
+  <div class="col-xl-4"><section class="panel h-100">
+    <div class="panel-head"><div><h2 class="h-section">Reports by status</h2><p>All time.</p></div></div>
+    <div class="panel-body"><div class="chart-box"><canvas id="statusChart" role="img" aria-label="Bar chart of price reports by status"></canvas></div></div>
+  </section></div>
+</div>
+{{ activity_chart|json_script:"activity-data" }}{{ status_chart|json_script:"status-data" }}
+<div class="row g-4">
+  <div class="col-xl-6"><section class="panel h-100">
+    <div class="panel-head"><h2 class="h-section">Recent system activity</h2><a class="small" href="{% url 'manage:activity' %}">View all</a></div>
+    {% if activities %}<ul class="list-plain">{% for a in activities %}<li class="list-row"><span class="icon-tile"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span><div class="grow small">{{ a.description }}<div class="cell-sub">{{ a.created_at|timesince }} ago</div></div></li>{% endfor %}</ul>
+    {% else %}<p class="panel-body small-meta mb-0">No activity yet.</p>{% endif %}
+  </section></div>
+  <div class="col-xl-6 stack">
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Open complaints</h2><a class="small" href="{% url 'manage:complaints' %}">View all</a></div>
+      {% if open_complaints %}<ul class="list-plain">{% for c in open_complaints %}<li class="list-row"><div class="grow"><a class="cell-title small" href="{% url 'manage:complaint_detail' c.pk %}">#{{ c.pk }} · {{ c.report.product.name }} — {{ c.reason }}</a><div class="cell-sub">by {{ c.user.full_name }} · {{ c.created_at|timesince }} ago</div></div>{% complaint_status c.status %}</li>{% endfor %}</ul>
+      {% else %}<p class="panel-body small-meta mb-0">No open complaints.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Most reported products (30 days)</h2></div>
+      {% if top_products %}<ul class="list-plain">{% for p in top_products %}<li class="list-row"><div class="grow small"><a class="cell-title" href="{{ p.get_absolute_url }}">{{ p.name }}</a></div><span class="tabular small">{{ p.n }} report{{ p.n|pluralize }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="panel-body small-meta mb-0">No reports in the last 30 days.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+LmprCharts.countLine("activityChart", JSON.parse(document.getElementById("activity-data").textContent), "Reports");
+LmprCharts.countBars("statusChart", JSON.parse(document.getElementById("status-data").textContent), "Reports");
+</script>
+{% endblock %}

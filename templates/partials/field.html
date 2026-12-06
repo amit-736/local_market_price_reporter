@@ -1,0 +1,25 @@
+{# Usage: {% include "partials/field.html" with field=form.name %} #}
+{% if field.field.widget.input_type == "checkbox" %}
+<div class="form-check">
+  {{ field }}
+  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+  {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>
+{% else %}
+<div>
+  <label class="form-label {% if field.field.required %}field-required{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {% if prefix or suffix %}
+  <div class="input-group {% if field.errors %}has-validation{% endif %}">
+    {% if prefix %}<span class="input-group-text">{{ prefix }}</span>{% endif %}
+    {{ field }}
+    {% if suffix %}<span class="input-group-text">{{ suffix }}</span>{% endif %}
+    {% for e in field.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+  </div>
+  {% else %}
+  {{ field }}
+  {% for e in field.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+  {% endif %}
+  {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+</div>
+{% endif %}

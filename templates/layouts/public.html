@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="public-nav">
+  <div class="inner">
+    <a class="brand px-0" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">৳</span><span>Local Market Price Reporter<small>Dhaka Division, Bangladesh</small></span></a>
+    <nav class="links" aria-label="Site">
+      <a href="{% url 'products:list' %}">Products</a>
+      <a href="{% url 'products:stats_search' %}">Price statistics</a>
+      <a href="{% url 'markets:list' %}">Markets</a>
+    </nav>
+    <div class="ms-auto d-flex gap-2">
+      {% if user.is_authenticated %}
+        <a class="btn btn-primary btn-sm" href="{% url 'dashboard:home' %}"><i class="fa-solid fa-gauge" aria-hidden="true"></i>Open dashboard</a>
+      {% else %}
+        <a class="btn btn-light btn-sm" href="{% url 'accounts:login' %}">Log in</a>
+        <a class="btn btn-primary btn-sm" href="{% url 'accounts:register' %}">Create account</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+<main class="public-main" id="main" tabindex="-1">
+  {% include "partials/messages.html" %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-foot">
+  <div class="inner">
+    <span>© {% now "Y" %} Local Market Price Reporter · East West University CSE project</span>
+    <span>Prices are community-reported, indicative prices in BDT, not official government prices.</span>
+  </div>
+</footer>
+{% endblock %}

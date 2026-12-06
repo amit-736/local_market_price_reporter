@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Manage {{ target.full_name }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'manage:users' %}">Users</a><span aria-hidden="true">/</span><span>{{ target.full_name }}</span></div>
+<div class="page-head"><div class="d-flex align-items-center gap-3"><span class="avatar" style="width:48px;height:48px;font-size:1rem" aria-hidden="true">{{ target.initials }}</span><div><h1 class="h-page">{{ target.full_name }}</h1><p class="mt-0">{{ target.email }} · {{ target.phone|default:"no phone" }} · joined {{ target.created_at|date:"d M Y" }}</p></div></div></div>
+<div class="row g-4">
+  <div class="col-lg-5 stack">
+    <section class="panel">
+      <div class="panel-head"><h2 class="h-section">Role and account status</h2>{% account_status target.account_status %}</div>
+      <form method="post" class="panel-body form-grid" novalidate>{% csrf_token %}
+        {% include "partials/form_errors.html" %}
+        {% include "partials/field.html" with field=form.role %}
+        {% include "partials/field.html" with field=form.account_status %}
+        <p class="small-meta mb-0">Blocked and inactive users are signed out and can't log in or submit reports.</p>
+        <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save changes</button></div>
+      </form>
+    </section>
+    <section class="panel"><div class="panel-body"><dl class="kv">
+      <dt>Reports</dt><dd class="tabular">{{ stats.reports }}</dd><dt>Approved</dt><dd class="tabular">{{ stats.approved }}</dd><dt>Blocked / removed</dt><dd class="tabular">{{ stats.blocked }}</dd>
+      <dt>Votes</dt><dd class="tabular">{{ stats.votes }}</dd><dt>Complaints sent</dt><dd class="tabular">{{ stats.complaints }}</dd>
+    </dl></div></section>
+  </div>
+  <div class="col-lg-7"><section class="panel">
+    <div class="panel-head"><h2 class="h-section">Recent price reports</h2></div>
+    {% if recent %}
+    <div class="table-wrap"><table class="table table-hover"><thead><tr><th>Product</th><th>Market</th><th class="num">Price</th><th>Status</th></tr></thead>
+    <tbody>{% for r in recent %}<tr><td><a class="cell-title" href="{{ r.get_absolute_url }}">{{ r.product.name }}</a><div class="cell-sub">{{ r.report_date|date:"d M Y" }}</div></td><td>{{ r.market.name }}</td><td class="num">{{ r.price|taka }}</td><td>{% report_status r.status %}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="panel-body small-meta mb-0">No reports.</p>{% endif %}
+  </section></div>
+</div>
+{% endblock %}

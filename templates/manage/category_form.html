@@ -1,0 +1,16 @@
+{% extends "layouts/app.html" %}
+{% block title %}Edit {{ category.name }}{% endblock %}
+{% block content %}
+{# Page pattern: Form #}
+<div class="breadcrumbs"><a href="{% url 'manage:categories' %}">Categories</a><span aria-hidden="true">/</span><span>{{ category.name }}</span></div>
+<div class="page-head"><div><h1 class="h-page">Edit category “{{ category.name }}”</h1><p>{{ n_products }} product{{ n_products|pluralize }} use{{ n_products|pluralize:"s," }} this category. Inactive categories can't be chosen for new products.</p></div></div>
+<section class="panel" style="max-width:640px">
+  <form method="post" class="panel-body form-grid" novalidate>{% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    {% include "partials/field.html" with field=form.name %}
+    {% include "partials/field.html" with field=form.icon %}
+    {% include "partials/field.html" with field=form.is_active %}
+    <div class="d-flex gap-2"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save changes</button><a class="btn btn-light" href="{% url 'manage:categories' %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

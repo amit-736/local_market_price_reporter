@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Report {{ s.start_date }} to {{ s.end_date }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'manage:generate' %}">Generate report</a><span aria-hidden="true">/</span><span>{{ s.start_date|date:"d M Y" }} – {{ s.end_date|date:"d M Y" }}</span></div>
+<div class="page-head">
+  <div><h1 class="h-page">Summary report</h1><p>{{ s.start_date|date:"d M Y" }} to {{ s.end_date|date:"d M Y" }} · generated {{ s.generated_at|date:"d M Y, H:i" }} by {{ s.generated_by.full_name }}</p></div>
+  <div class="page-actions"><a class="btn btn-light" href="{% url 'manage:summary_csv' s.pk %}"><i class="fa-solid fa-file-csv" aria-hidden="true"></i>Export CSV</a><a class="btn btn-primary" href="{% url 'manage:summary_pdf' s.pk %}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Export PDF</a></div>
+</div>
+<div class="stat-grid mb-4">
+  <div class="stat"><span class="stat-label">Total price reports</span><span class="stat-value">{{ s.total_reports }}</span></div>
+  <div class="stat"><span class="stat-label">Approved</span><span class="stat-value">{{ s.approved_reports }}</span></div>
+  <div class="stat"><span class="stat-label">Blocked</span><span class="stat-value">{{ s.blocked_reports }}</span><span class="stat-note">{{ s.removed_reports }} removed · {{ s.pending_reports }} pending</span></div>
+  <div class="stat"><span class="stat-label">Average approved price</span><span class="stat-value">{{ s.average_reported_price|taka }}</span><span class="stat-note">across all products</span></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-7"><section class="panel"><div class="panel-head"><h2 class="h-section">Product-wise prices</h2><span class="small-meta">approved reports</span></div>
+    {% if products %}<div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>Unit</th><th class="num">Reports</th><th class="num">Avg</th><th class="num">Low</th><th class="num">High</th></tr></thead>
+    <tbody>{% for r in products %}<tr><td>{{ r.product__name }}<div class="cell-sub">{{ r.product__brand }}</div></td><td>{{ r.product__unit }}</td><td class="num">{{ r.reports }}</td><td class="num fw-semibold">{{ r.avg|taka }}</td><td class="num">{{ r.low|taka }}</td><td class="num">{{ r.high|taka }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="panel-body small-meta mb-0">No approved reports in this period.</p>{% endif %}</section></div>
+  <div class="col-xl-5"><section class="panel"><div class="panel-head"><h2 class="h-section">Market-wise prices</h2><span class="small-meta">approved reports</span></div>
+    {% if markets %}<div class="table-wrap"><table class="table"><thead><tr><th>Market</th><th class="num">Reports</th><th class="num">Avg price</th></tr></thead>
+    <tbody>{% for r in markets %}<tr><td>{{ r.market__name }}<div class="cell-sub">{{ r.market__area__name }}</div></td><td class="num">{{ r.reports }}</td><td class="num">{{ r.avg|taka }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="panel-body small-meta mb-0">No approved reports in this period.</p>{% endif %}
+    <div class="panel-foot small-meta">Market averages mix different products, so compare them with care.</div></section></div>
+</div>
+{% endblock %}

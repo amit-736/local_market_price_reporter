@@ -1,0 +1,7 @@
+{# Usage: include with icon title text cta_url cta_label #}
+<div class="empty">
+  <div class="empty-icon"><i class="fa-solid {{ icon|default:'fa-inbox' }}" aria-hidden="true"></i></div>
+  <h3>{{ title }}</h3>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+  {% if cta_url %}<a class="btn btn-primary btn-sm" href="{{ cta_url }}">{{ cta_label }}</a>{% endif %}
+</div>

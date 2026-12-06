@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}My complaints{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1 class="h-page">My complaints</h1><p>Prices you've reported as incorrect and what the admins decided.</p></div></div>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>#</th><th>Price report</th><th>Reason</th><th>Sent</th><th>Status</th><th>Outcome</th></tr></thead>
+    <tbody>
+    {% for c in page_obj %}
+    <tr>
+      <td class="tabular">{{ c.pk }}</td>
+      <td><a class="cell-title" href="{{ c.report.get_absolute_url }}">{{ c.report.product.name }} · {{ c.report.price|taka }}</a><div class="cell-sub">{{ c.report.market.name }}</div></td>
+      <td>{{ c.reason }}</td>
+      <td class="text-nowrap">{{ c.created_at|date:"d M Y" }}</td>
+      <td>{% complaint_status c.status %}</td>
+      <td class="small" style="max-width:320px">{{ c.resolution|default:"Waiting for an admin" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}
+    {% url 'products:list' as products_url %}
+    {% include "partials/empty.html" with icon="fa-flag" title="No complaints" text="If a price looks wrong, open the report and choose “Report a problem”." cta_url=products_url cta_label="Browse products" %}
+  {% endif %}
+</section>
+{% endblock %}

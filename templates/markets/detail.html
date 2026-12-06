@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ market.name }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{% url 'markets:list' %}">Markets</a><span aria-hidden="true">/</span><span>{{ market.name }}</span></div>
+<div class="page-head">
+  <div><h1 class="h-page">{{ market.name }}</h1><p>{{ market.address }} · {{ market.area }}, {{ market.city }}</p></div>
+  <div class="page-actions">
+    {% if not market.is_active %}<span class="badge-soft badge-soft-muted"><i class="fa-solid fa-circle-pause" aria-hidden="true"></i>Inactive market</span>{% endif %}
+    {% if market.is_active %}<a class="btn btn-primary" href="{% url 'price_reports:submit' %}?market={{ market.pk }}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Report a price here</a>{% endif %}
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-5 stack">
+    <section class="panel"><div class="panel-body">
+      {% if points %}{% include "partials/map.html" with points=points map_id="marketMap" small=1 label=market.name %}
+      {% else %}<p class="small-meta mb-0">This market's location hasn't been set yet.</p>{% endif %}
+    </div></section>
+    <section class="panel"><div class="panel-body">
+      <dl class="kv">
+        <dt>Area</dt><dd>{{ market.area }}</dd>
+        <dt>City / district</dt><dd>{{ market.city }}</dd>
+        <dt>Address</dt><dd>{{ market.address }}</dd>
+        <dt>Contact</dt><dd>{{ market.contact_number|default:"—" }}</dd>
+        <dt>Approved reports</dt><dd class="tabular">{{ total }}</dd>
+      </dl>
+    </div></section>
+  </div>
+  <div class="col-lg-7">
+    <section class="panel">
+      <div class="panel-head"><div><h2 class="h-section">Latest approved prices</h2><p>The most recent approved price for each product at this market.</p></div></div>
+      {% if rows %}
+      <div class="table-wrap"><table class="table table-hover">
+        <thead><tr><th>Product</th><th>Date</th><th class="num">Price</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr><td><a class="cell-title" href="{{ r.product.get_absolute_url }}">{{ r.product.name }}</a><div class="cell-sub">{{ r.product.brand|default:"Local / Loose" }} · {{ r.product.unit }}</div></td>
+          <td class="text-nowrap">{{ r.report_date|date:"d M Y" }}</td><td class="num fw-semibold">{{ r.price|taka }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+        {% include "partials/empty.html" with icon="fa-receipt" title="No approved prices yet" text="Prices reported at this market appear here after staff approve them." %}
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

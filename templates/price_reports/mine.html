@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">My price reports</h1><p>Everything you've reported and where each report is in review.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="{% url 'price_reports:submit' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Report a price</a></div>
+</div>
+<div class="seg mb-4" aria-label="Filter by status">
+  <a class="{% if not status %}active{% endif %}" href="{% url 'price_reports:mine' %}">All</a>
+  {% for value, label in statuses %}<a class="{% if status == value %}active{% endif %}" href="?status={{ value }}">{{ label }} <span class="text-muted">{{ counts|get_item:value }}</span></a>{% endfor %}
+</div>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>Product</th><th>Market</th><th>Date</th><th class="num">Price</th><th>Votes</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in page_obj %}
+    <tr>
+      <td><a class="cell-title" href="{{ r.get_absolute_url }}">{{ r.product.name }}</a><div class="cell-sub">{{ r.product.unit }}</div></td>
+      <td>{{ r.market.name }}<div class="cell-sub">{{ r.market.area }}</div></td>
+      <td class="text-nowrap">{{ r.report_date|date:"d M Y" }}</td>
+      <td class="num fw-semibold">{{ r.price|taka }}</td>
+      <td class="text-nowrap small"><i class="fa-solid fa-thumbs-up text-muted" aria-hidden="true"></i> {{ r.accurate_votes }} · <i class="fa-solid fa-thumbs-down text-muted" aria-hidden="true"></i> {{ r.inaccurate_votes }}</td>
+      <td>{% report_status r.status %}{% if r.review_note and r.status != 'ACTIVE' %}<div class="cell-sub mt-1">{{ r.review_note|truncatechars:60 }}</div>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}
+    {% url 'price_reports:submit' as submit_url %}
+    {% include "partials/empty.html" with icon="fa-receipt" title="No reports here yet" text="When you report a price it shows up here with its review status." cta_url=submit_url cta_label="Report a price" %}
+  {% endif %}
+</section>
+{% endblock %}

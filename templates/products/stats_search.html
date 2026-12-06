@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Price statistics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="h-page">Price statistics</h1><p>Find a product to see its price history, lowest and highest prices, and how markets compare.</p></div>
+</div>
+<form method="get" class="panel mb-4" role="search"><div class="panel-body filter-bar">
+  <div class="flex-grow-1"><label for="{{ form.q.id_for_label }}">Product</label>{{ form.q }}</div>
+  <div><label for="{{ form.category.id_for_label }}">Category</label>{{ form.category }}</div>
+  <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Search</button></div>
+</div></form>
+<section class="panel">
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table table-hover">
+    <thead><tr><th>Product</th><th>Category</th><th class="num">Avg. price (30 days)</th><th class="num">Reports</th><th class="text-end">Open</th></tr></thead>
+    <tbody>
+    {% for p in page_obj %}
+      <tr>
+        <td><a class="cell-title" href="{% url 'products:history' p.pk %}">{{ p.name }}</a><div class="cell-sub">{{ p.brand|default:"Local / Loose" }} · {{ p.unit }}</div></td>
+        <td><span class="tag">{{ p.category }}</span></td>
+        <td class="num fw-semibold">{{ p.avg_price|taka }}</td>
+        <td class="num">{{ p.recent_reports }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-light" href="{% url 'products:history' p.pk %}"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>History</a>
+          <a class="btn btn-sm btn-light" href="{% url 'products:compare' p.pk %}"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>Compare</a>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if page_obj.has_other_pages %}<div class="panel-foot">{% include "partials/pagination.html" %}</div>{% endif %}
+  {% else %}
+    {% url 'products:stats_search' as clear_url %}
+    {% include "partials/empty.html" with icon="fa-magnifying-glass" title="No products match your search" text="Try a shorter word or another category." cta_url=clear_url cta_label="Show all products" %}
+  {% endif %}
+</section>
+{% endblock %}
